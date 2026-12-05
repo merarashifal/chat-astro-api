@@ -1,0 +1,15 @@
+[Unit]
+Description=Chat.AstroAllAPI.com FastAPI Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/chat-astro-api
+ExecStart=/opt/chat-astro-api/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001 --workers 1
+Restart=always
+RestartSec=3
+Environment="PYTHONUNBUFFERED=1"
+
+[Install]
+WantedBy=multi-user.target

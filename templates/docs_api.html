@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Websites & Mobile App REST API Docs — Chat.AstroAllAPI.com{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+  <div>
+    <h1 class="text-3xl font-extrabold text-white">Universal Web SDK & Mobile REST/SSE APIs</h1>
+    <p class="text-slate-400 mt-2 text-sm">Integrate multi-astrologer text + voice consultations on any website stack (HTML, React, Next.js, Shopify, PHP, Laravel, WordPress) or native mobile app (Flutter, React Native, Android Kotlin, iOS Swift).</p>
+  </div>
+
+  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-3">
+    <h2 class="text-lg font-bold text-white">1. Any Website (2-Line Drop-In JS SDK)</h2>
+    <pre class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-violet-300 overflow-x-auto">&lt;!-- Place anywhere for the Astrologer Directory Grid --&gt;
+&lt;div data-astro-directory&gt;&lt;/div&gt;
+
+&lt;!-- Load Universal SDK --&gt;
+&lt;script src="{{ base_url }}/sdk/astro-chat.js"
+  data-astro-key="pk_live_YOUR_PUBLISHABLE_KEY"
+  data-user-id="user_1042"
+  data-dob="15/08/1995"
+  data-tob="10:30"
+  data-lat="28.6139"
+  data-lon="77.2090"
+  data-floating="true"&gt;&lt;/script&gt;</pre>
+  </div>
+
+  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-3">
+    <h2 class="text-lg font-bold text-white">2. Mobile Apps & Custom Backends (REST + SSE)</h2>
+    <p class="text-xs text-slate-400">Authenticate using <code>x-api-key: pk_live_...</code> (or <code>sk_live_...</code> for server-side billing/topups). Notice: Kundli charts only accept synced charts via your configured AstroAllAPI.com or VedicAstroAPI.com key (<code>POST /v1/kundli</code>).</p>
+    <pre class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-emerald-300 overflow-x-auto"># Step 1: Fetch Astrologer Directory
+curl -H "x-api-key: pk_live_..." "{{ base_url }}/v1/astrologers"
+
+# Step 2: Sync Birth Chart once for user (cached across all your astrologers)
+curl -X POST "{{ base_url }}/v1/kundli" \
+  -H "x-api-key: pk_live_..." -H "Content-Type: application/json" \
+  -d '{"external_user_id":"u_42","dob":"15/08/1995","tob":"10:30","lat":28.6139,"lon":77.2090,"tz":5.5,"name":"Aarav"}'
+
+# Step 3: Text Consultation Turn (or POST /v1/chat/stream for SSE)
+curl -X POST "{{ base_url }}/v1/chat" \
+  -H "x-api-key: pk_live_..." -H "Content-Type: application/json" \
+  -d '{"external_user_id":"u_42","astrologer_slug":"maa-niyati","message":"When will my career stabilize?","lang":"en"}'
+
+# Step 4: Voice Consultation Turn (multipart/form-data)
+curl -X POST "{{ base_url }}/v1/voice" \
+  -H "x-api-key: pk_live_..." \
+  -F "audio=@question.m4a" -F "external_user_id=u_42" -F "astrologer_slug=maa-niyati"
+
+# Step 5: On-Demand TTS Listen for existing reply
+curl -X POST "{{ base_url }}/v1/tts-read" \
+  -H "x-api-key: pk_live_..." -H "Content-Type: application/json" \
+  -d '{"external_user_id":"u_42","astrologer_slug":"maa-niyati","message_id":12,"lang":"en"}'
+
+# Step 6 (Backend Secret Key Only): Grant Seeker Credits after Stripe/Razorpay/IAP purchase
+curl -X POST "{{ base_url }}/v1/enduser/wallet/topup" \
+  -H "x-api-key: sk_live_..." -H "Content-Type: application/json" \
+  -d '{"external_user_id":"u_42","credits":50}'</pre>
+  </div>
+
+  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-2">
+    <h2 class="text-lg font-bold text-white">3. Live Platform Deduction Matrix</h2>
+    <div class="grid sm:grid-cols-2 gap-3 text-xs pt-2">
+      {% for m in matrix %}
+      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
+        <div>
+          <div class="font-bold text-white">{{ m.label }}</div>
+          <div class="text-slate-400">{{ m.action_key }}</div>
+        </div>
+        <span class="px-2.5 py-1 rounded bg-violet-950 text-violet-300 font-bold">{{ m.credits_cost }} cr</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
