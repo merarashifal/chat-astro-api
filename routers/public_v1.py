@@ -773,10 +773,12 @@ def topup_enduser_wallet(
     body: EnduserTopupRequest,
     tenant: Dict[str, Any] = Depends(_auth_tenant),
 ):
-    if getattr(request.state, "auth_mode", "") != "secret":
+    auth_mode = getattr(request.state, "auth_mode", "")
+    is_browser = bool(request.headers.get("origin"))
+    if auth_mode != "secret" and not (auth_mode == "unified" and not is_browser):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"status": 403, "error": "End-user credit top-up requires server-side Secret Key (sk_live_...)."},
+            detail={"status": 403, "error": "End-user credit top-up must be called from your backend using your unified API key or Secret Key."},
         )
     new_bal = adjust_enduser_wallet(tenant["id"], body.external_user_id, body.credits)
     return {

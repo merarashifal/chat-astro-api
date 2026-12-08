@@ -92,6 +92,78 @@ def _lookup_astroallapi_user_in_db(session_token: str) -> Optional[Dict[str, Any
         return None
 
 
+def _lookup_astroallapi_user_by_api_key(api_key: str) -> Optional[Dict[str, Any]]:
+    db_file = Path(ASTROALLAPI_DB_PATH)
+    if not api_key or not db_file.exists():
+        return None
+    try:
+        uri = f"file:{db_file.as_posix()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
+        conn.row_factory = sqlite3.Row
+        try:
+            user = conn.execute(
+                "SELECT * FROM users WHERE api_key=? AND is_active=1", (api_key,)
+            ).fetchone()
+            return dict(user) if user else None
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
+def _lookup_astroallapi_user_by_id(user_id: str) -> Optional[Dict[str, Any]]:
+    db_file = Path(ASTROALLAPI_DB_PATH)
+    if not user_id or not db_file.exists():
+        return None
+    try:
+        uri = f"file:{db_file.as_posix()}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
+        conn.row_factory = sqlite3.Row
+        try:
+            user = conn.execute(
+                "SELECT * FROM users WHERE id=? AND is_active=1", (user_id,)
+            ).fetchone()
+            return dict(user) if user else None
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
+def regenerate_unified_api_key_for_tenant(tenant: Dict[str, Any]) -> str:
+    """Rotate the unified `ask_...` API key in users.db (if linked) and sync tenants.unified_api_key."""
+    import uuid
+
+    new_key = "ask_" + uuid.uuid4().hex
+    sso_uid = (tenant.get("sso_user_id") or "").strip()
+    db_file = Path(ASTROALLAPI_DB_PATH)
+    if sso_uid and db_file.exists():
+        try:
+            conn_u = sqlite3.connect(str(db_file), timeout=5.0)
+            try:
+                cur = conn_u.execute("UPDATE users SET api_key=? WHERE id=?", (new_key, sso_uid))
+                conn_u.commit()
+                if cur.rowcount == 0:
+                    pass
+            finally:
+                conn_u.close()
+        except Exception:
+            pass
+    with get_conn() as conn:
+        if tenant.get("kundli_provider", "astroallapi") == "astroallapi":
+            conn.execute(
+                "UPDATE tenants SET unified_api_key=?, kundli_api_key=?, updated_at=datetime('now') WHERE id=?",
+                (new_key, new_key, tenant["id"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE tenants SET unified_api_key=?, updated_at=datetime('now') WHERE id=?",
+                (new_key, tenant["id"]),
+            )
+        conn.commit()
+    return new_key
+
+
 async def _lookup_astroallapi_user_via_http(session_token: str) -> Optional[Dict[str, Any]]:
     if not session_token or not ASTROALLAPI_BASE_URL:
         return None
@@ -129,13 +201,17 @@ async def resolve_portal_tenant(request: Request) -> Optional[Dict[str, Any]]:
         if not user:
             user = await _lookup_astroallapi_user_via_http(astro_token)
         if user:
-            return get_or_provision_tenant_for_sso(
+            tenant = get_or_provision_tenant_for_sso(
                 sso_user_id=user["id"],
                 email=user.get("email", ""),
                 name=user.get("name", ""),
                 astroallapi_key=user.get("api_key", ""),
                 company_name=user.get("company_name", ""),
             )
+            tenant["api_credit_balance"] = round(float(user.get("credit_balance") or 0.0), 2)
+            tenant["api_plan_id"] = user.get("plan_id") or "free"
+            tenant["unified_api_key"] = tenant.get("unified_api_key") or user.get("api_key") or tenant["public_key"]
+            return tenant
 
     local_token = request.cookies.get(CHAT_LOCAL_COOKIE)
     if local_token:
@@ -147,7 +223,16 @@ async def resolve_portal_tenant(request: Request) -> Optional[Dict[str, Any]]:
                     (payload["tenant_id"],),
                 ).fetchone()
                 if row:
-                    return dict(row)
+                    tenant = dict(row)
+                    linked_user = _lookup_astroallapi_user_by_id(tenant.get("sso_user_id") or "")
+                    tenant["api_credit_balance"] = round(float(linked_user.get("credit_balance") or 0.0), 2) if linked_user else 0.0
+                    tenant["api_plan_id"] = (linked_user.get("plan_id") or "free") if linked_user else "free"
+                    tenant["unified_api_key"] = (
+                        (linked_user.get("api_key") if linked_user else "")
+                        or tenant.get("unified_api_key")
+                        or tenant["public_key"]
+                    )
+                    return tenant
     return None
 
 
@@ -199,7 +284,10 @@ def resolve_api_tenant(
     authorization: Optional[str] = None,
     query_key: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Authenticate public SDK (`pk_live_...`) or server-to-server (`sk_live_...`) requests."""
+    """
+    Authenticate unified AstroAllAPI key (`ask_...`), legacy publishable key (`pk_live_...`),
+    or server secret key (`sk_live_...`). Single-key design: `ask_...` works across both products.
+    """
     key = (x_api_key or query_key or "").strip()
     if not key and authorization and authorization.lower().startswith("bearer "):
         key = authorization[7:].strip()
@@ -207,22 +295,39 @@ def resolve_api_tenant(
     if not key:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"status": 401, "error": "Missing API key. Pass x-api-key header, Bearer token, or key query parameter."},
+            detail={"status": 401, "error": "Missing API key. Pass x-api-key header, Bearer token, or api_key query parameter."},
         )
 
-    with get_conn() as conn:
-        row = conn.execute(
-            "SELECT * FROM tenants WHERE (public_key=? OR secret_key=?) AND is_active=1",
-            (key, key),
-        ).fetchone()
-    if not row:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={"status": 401, "error": "Invalid or inactive tenant API key."},
+    # First check users.db when key matches AstroAllAPI format or exists in SSO users.db so key rotations sync live
+    sso_user = _lookup_astroallapi_user_by_api_key(key)
+    if sso_user:
+        tenant = get_or_provision_tenant_for_sso(
+            sso_user_id=sso_user["id"],
+            email=sso_user.get("email", ""),
+            name=sso_user.get("name", ""),
+            astroallapi_key=sso_user.get("api_key", ""),
+            company_name=sso_user.get("company_name", ""),
         )
+        if not tenant.get("is_active"):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"status": 401, "error": "Tenant account is inactive."},
+            )
+    else:
+        with get_conn() as conn:
+            row = conn.execute(
+                "SELECT * FROM tenants WHERE (unified_api_key=? OR public_key=? OR secret_key=?) AND is_active=1",
+                (key, key, key),
+            ).fetchone()
+        if not row:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"status": 401, "error": "Invalid or inactive API key. Sign in at astroallapi.com to copy your unified key."},
+            )
+        tenant = dict(row)
 
-    tenant = dict(row)
     is_secret = (key == tenant["secret_key"])
+    is_unified = (key == (tenant.get("unified_api_key") or ""))
     if not is_secret:
         origin = request.headers.get("origin") or request.headers.get("referer") or ""
         if origin and not _origin_matches_allowed(origin, tenant.get("allowed_domains", "*")):
@@ -231,5 +336,5 @@ def resolve_api_tenant(
                 detail={"status": 403, "error": f"Origin '{origin}' is not in tenant allowed_domains."},
             )
     request.state.tenant = tenant
-    request.state.auth_mode = "secret" if is_secret else "public"
+    request.state.auth_mode = "secret" if is_secret else ("unified" if is_unified else "public")
     return tenant

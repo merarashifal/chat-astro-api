@@ -287,3 +287,49 @@ def test_public_assets_and_wp_zip_served(isolated_env):
     zip_res = client.get("/static/downloads/astroallapi-chat-client.zip")
     assert zip_res.status_code == 200
     assert len(zip_res.content) > 1000
+
+
+def test_unified_api_key_serves_chat_and_rotates_cleanly(isolated_env, monkeypatch):
+    client = isolated_env
+
+    # Partner never even opened Chat Dashboard first — uses their AstroAllAPI key directly!
+    res = client.get("/v1/astrologers", headers={"x-api-key": "astro_key_partner"})
+    assert res.status_code == 200
+    assert len(res.json()["response"]["astrologers"]) >= 2
+
+    # Same unified key works for server-side enduser topup & chat
+    top = client.post(
+        "/v1/enduser/wallet/topup",
+        headers={"x-api-key": "astro_key_partner"},
+        json={"external_user_id": "u_unified", "credits": 25},
+    )
+    assert top.status_code == 200
+    assert top.json()["response"]["enduser_credits"] == 27
+
+    monkeypatch.setattr(
+        "routers.public_v1.generate_chat_reply",
+        AsyncMock(
+            return_value={
+                "reply": "Namaste! Unified key active.",
+                "quick_chips": [],
+                "lang": "en",
+                "model": "mock",
+            }
+        ),
+    )
+    c_res = client.post(
+        "/v1/chat",
+        headers={"x-api-key": "astro_key_partner"},
+        json={"external_user_id": "u_unified", "astrologer_slug": "maa-niyati", "message": "Hello"},
+    )
+    assert c_res.status_code == 200
+
+    # Rotating key via Chat Studio updates BOTH users.db and tenants.unified_api_key
+    rot = client.post("/portal/api/regenerate-keys", cookies={"astro_session": "tok_partner_sso"})
+    assert rot.status_code == 200
+    new_k = rot.json()["response"]["unified_api_key"]
+    assert new_k.startswith("ask_") and new_k != "astro_key_partner"
+
+    # Old key no longer works; new key works immediately
+    assert client.get("/v1/astrologers", headers={"x-api-key": "astro_key_partner"}).status_code == 401
+    assert client.get("/v1/astrologers", headers={"x-api-key": new_k}).status_code == 200

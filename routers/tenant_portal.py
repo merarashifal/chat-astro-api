@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from core.billing import (
     get_consumption_matrix,
     list_packs,
+    list_unified_catalog_packs,
     purchase_pack_for_tenant,
 )
 from core.config import (
@@ -28,6 +29,7 @@ from core.sso import (
     CHAT_LOCAL_COOKIE,
     create_local_sso_cookie_value,
     is_super_admin,
+    regenerate_unified_api_key_for_tenant,
     require_portal_tenant,
     resolve_portal_tenant,
 )
@@ -143,8 +145,10 @@ def _get_portal_payload(tenant: Dict[str, Any], base_url: str) -> Dict[str, Any]
             ).fetchall()
         ]
 
+    astro_web_base = ASTROALLAPI_BASE_URL if APP_ENV == "development" else ASTROALLAPI_PUBLIC_URL
     return {
         "tenant": tenant,
+        "unified_api_key": tenant.get("unified_api_key") or tenant["public_key"],
         "is_super_admin": is_super_admin(tenant),
         "astrologers": astros,
         "link_rules": links,
@@ -152,11 +156,12 @@ def _get_portal_payload(tenant: Dict[str, Any], base_url: str) -> Dict[str, Any]
         "ledger": ledger,
         "invoices": invoices,
         "consumption_matrix": get_consumption_matrix(),
-        "packs": list_packs(active_only=True),
+        "packs": list_unified_catalog_packs(include_api_only=True),
         "voices_hi": get_voices_catalog("hi-IN"),
         "voices_en": get_voices_catalog("en-IN"),
         "tts_configured": is_tts_configured(),
         "allowed_kundli_providers": list(ALLOWED_KUNDLI_PROVIDERS),
+        "astroallapi_web_base": astro_web_base,
         "base_url": base_url,
     }
 
@@ -178,7 +183,8 @@ async def landing_page(request: Request):
             "tenant": tenant,
             "is_super_admin": is_super_admin(tenant),
             "matrix": get_consumption_matrix(),
-            "packs": list_packs(active_only=True),
+            "packs": list_unified_catalog_packs(include_api_only=True),
+            "astro_web_base": ASTROALLAPI_BASE_URL if APP_ENV == "development" else ASTROALLAPI_PUBLIC_URL,
             "astro_login_url": _astroallapi_login_url(request),
             "app_env": APP_ENV,
         },
@@ -300,14 +306,15 @@ async def update_tenant_settings(
 
 @router.post("/portal/api/regenerate-keys")
 async def regenerate_keys_endpoint(tenant: Dict[str, Any] = Depends(require_portal_tenant)):
-    pk, sk = generate_tenant_keys()
-    with get_conn() as conn:
-        conn.execute(
-            "UPDATE tenants SET public_key=?, secret_key=?, updated_at=datetime('now') WHERE id=?",
-            (pk, sk, tenant["id"]),
-        )
-        conn.commit()
-    return {"status": 200, "response": {"public_key": pk, "secret_key": sk}}
+    unified_key = regenerate_unified_api_key_for_tenant(tenant)
+    return {
+        "status": 200,
+        "response": {
+            "unified_api_key": unified_key,
+            "public_key": unified_key,
+            "secret_key": tenant["secret_key"],
+        },
+    }
 
 
 @router.post("/portal/api/astrologers")

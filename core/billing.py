@@ -1,9 +1,12 @@
 import secrets
+import sqlite3
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, status
 
+from core.config import ASTROALLAPI_DB_PATH
 from core.db import get_conn
 
 
@@ -69,6 +72,76 @@ def list_packs(active_only: bool = False) -> List[Dict[str, Any]]:
             sql += " WHERE active=1"
         sql += " ORDER BY sort_order ASC, credits ASC"
         return [dict(r) for r in conn.execute(sql).fetchall()]
+
+
+def list_unified_catalog_packs(include_api_only: bool = False) -> List[Dict[str, Any]]:
+    """
+    Load unified billing packages (`chat` + `combined`, optionally `api`) directly from
+    AstroAllAPI's `billing_catalog` table so both portals share one commercial package catalog.
+    """
+    db_file = Path(ASTROALLAPI_DB_PATH)
+    if db_file.exists():
+        try:
+            conn = sqlite3.connect(f"file:{db_file.as_posix()}?mode=ro", uri=True, timeout=5.0)
+            conn.row_factory = sqlite3.Row
+            try:
+                cols = {r["name"] for r in conn.execute("PRAGMA table_info(billing_catalog)").fetchall()}
+                if "product_scope" in cols and "chat_credits" in cols:
+                    scopes = ("'api'", "'chat'", "'combined'") if include_api_only else ("'chat'", "'combined'")
+                    rows = conn.execute(
+                        f"""
+                        SELECT * FROM billing_catalog
+                        WHERE active=1 AND price_inr > 0 AND product_scope IN ({','.join(scopes)})
+                        ORDER BY CASE product_scope WHEN 'combined' THEN 0 WHEN 'chat' THEN 1 ELSE 2 END,
+                                 sort_order ASC, price_inr ASC
+                        """
+                    ).fetchall()
+                    if rows:
+                        out = []
+                        for r in rows:
+                            out.append(
+                                {
+                                    "id": r["id"],
+                                    "kind": r["kind"],
+                                    "name": r["name"],
+                                    "product_scope": r["product_scope"],
+                                    "api_credits": int(r["credits"] or 0),
+                                    "chat_credits": int(r["chat_credits"] or 0),
+                                    "credits": int(r["chat_credits"] or 0) or int(r["credits"] or 0),
+                                    "price_inr": float(r["price_inr"] or 0.0),
+                                    "price_usd": round(float(r["price_inr"] or 0.0) / 83.0, 2),
+                                    "validity_days": int(r["validity_days"] or 365),
+                                    "badge": r["badge"] or "",
+                                    "popular": bool(r["popular"]),
+                                    "unified_checkout": True,
+                                }
+                            )
+                        return out
+            finally:
+                conn.close()
+        except Exception:
+            pass
+
+    fallback = []
+    for p in list_packs(active_only=True):
+        fallback.append(
+            {
+                "id": p["id"],
+                "kind": "pack",
+                "name": p["name"],
+                "product_scope": "chat",
+                "api_credits": 0,
+                "chat_credits": int(p["credits"] or 0),
+                "credits": int(p["credits"] or 0),
+                "price_inr": float(p["price_inr"] or 0.0),
+                "price_usd": float(p["price_usd"] or 0.0),
+                "validity_days": int(p["validity_days"] or 365),
+                "badge": p.get("badge") or "",
+                "popular": False,
+                "unified_checkout": False,
+            }
+        )
+    return fallback
 
 
 def upsert_pack(data: Dict[str, Any]) -> Dict[str, Any]:

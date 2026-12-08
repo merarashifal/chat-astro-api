@@ -10,6 +10,7 @@ from core.config import (
     ALLOWED_KUNDLI_PROVIDERS,
     ASTROALLAPI_BASE_URL,
     VEDICASTROAPI_BASE_URL,
+    make_external_async_client,
 )
 from core.db import get_conn
 
@@ -125,6 +126,8 @@ async def fetch_and_cache_kundli(
     """
     provider = validate_kundli_provider(tenant.get("kundli_provider", "astroallapi"))
     api_key = (tenant.get("kundli_api_key") or "").strip()
+    if not api_key and provider == "astroallapi":
+        api_key = (tenant.get("unified_api_key") or "").strip()
     if not api_key:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -168,7 +171,7 @@ async def fetch_and_cache_kundli(
         }
         extra_params = {"api_key": api_key}
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with make_external_async_client(timeout=15.0, use_proxy=(provider == "vedicastroapi")) as client:
         async def _get(url: str) -> Dict[str, Any]:
             r = await client.get(url, params={**common_params, **extra_params}, headers=headers)
             if r.status_code in (401, 402, 403):

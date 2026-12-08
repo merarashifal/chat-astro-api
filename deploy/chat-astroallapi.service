@@ -4,9 +4,10 @@ After=network.target
 
 [Service]
 Type=simple
-User=root
+User=tushar
+Group=www-data
 WorkingDirectory=/opt/chat-astro-api
-ExecStart=/opt/chat-astro-api/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001 --workers 1
+ExecStart=/opt/chat-astro-api/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8002 --workers 1
 Restart=always
 RestartSec=3
 Environment="PYTHONUNBUFFERED=1"

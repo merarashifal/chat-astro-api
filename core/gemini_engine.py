@@ -8,7 +8,7 @@ from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
 
 import httpx
 
-from core.config import GEMINI_API_KEY, GEMINI_DEFAULT_MODEL, MEDIA_DIR
+from core.config import GEMINI_API_KEY, GEMINI_DEFAULT_MODEL, MEDIA_DIR, make_external_async_client
 from core.guardrails import strip_markdown_for_speech
 from core.google_tts import is_tts_configured, synthesize_mp3
 
@@ -186,7 +186,7 @@ async def generate_chat_reply(
     ordered_models = [m for m in models if not (m in seen or seen.add(m))]
 
     last_err = ""
-    async with httpx.AsyncClient(timeout=25.0) as client:
+    async with make_external_async_client(timeout=25.0) as client:
         for model in ordered_models:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             res = await client.post(
@@ -231,7 +231,7 @@ async def stream_chat_reply(
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_DEFAULT_MODEL}:streamGenerateContent"
     full_chunks: List[str] = []
 
-    async with httpx.AsyncClient(timeout=35.0) as client:
+    async with make_external_async_client(timeout=35.0) as client:
         async with client.stream(
             "POST",
             url,
@@ -308,7 +308,7 @@ REPLY: <65 to 80 word warm spoken reply>
     }
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_DEFAULT_MODEL}:generateContent"
-    async with httpx.AsyncClient(timeout=25.0) as client:
+    async with make_external_async_client(timeout=25.0) as client:
         res = await client.post(url, params={"key": GEMINI_API_KEY}, json=payload)
         if res.status_code != 200:
             raise RuntimeError(f"Gemini voice error HTTP {res.status_code}: {res.text[:220]}")

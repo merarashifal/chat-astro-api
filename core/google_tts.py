@@ -15,6 +15,7 @@ from core.config import (
     GOOGLE_TTS_SERVICE_ACCOUNT_PATH,
     PRIVATE_DIR,
     SAMPLES_DIR,
+    make_external_async_client,
 )
 from core.db import get_conn
 
@@ -98,7 +99,7 @@ async def get_access_token() -> str:
     signature = private_key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
     jwt_assertion = f"{header}.{claims}.{_b64url(signature)}"
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with make_external_async_client(timeout=15.0) as client:
         res = await client.post(
             "https://oauth2.googleapis.com/token",
             data={
@@ -195,7 +196,7 @@ def _pick_replacement(old_voice: str, live_map: Dict[str, Dict[str, str]]) -> st
 async def sync_voices_catalog() -> Dict[str, Any]:
     token = await get_access_token()
     live_map: Dict[str, Dict[str, str]] = {}
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    async with make_external_async_client(timeout=20.0) as client:
         for locale in ("hi-IN", "en-IN"):
             res = await client.get(
                 "https://texttospeech.googleapis.com/v1/voices",
@@ -303,7 +304,7 @@ async def synthesize_mp3(
         "voice": {"languageCode": locale, "name": voice_name},
         "audioConfig": {"audioEncoding": "MP3", "speakingRate": rate},
     }
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    async with make_external_async_client(timeout=20.0) as client:
         res = await client.post(
             "https://texttospeech.googleapis.com/v1/text:synthesize",
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},

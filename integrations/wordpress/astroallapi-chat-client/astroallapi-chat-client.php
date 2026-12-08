@@ -106,12 +106,8 @@ class AstroAllAPI_Chat_Client {
                         <td><input type="url" name="<?php echo esc_attr(self::OPTION_KEY); ?>[platform_url]" value="<?php echo esc_attr($opts['platform_url']); ?>" class="regular-text" /></td>
                     </tr>
                     <tr>
-                        <th scope="row">Publishable Key (pk_live_...)</th>
-                        <td><input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[public_key]" value="<?php echo esc_attr($opts['public_key']); ?>" class="regular-text code" required /></td>
-                    </tr>
-                    <tr>
-                        <th scope="row">Secret Key (sk_live_..., Optional)</th>
-                        <td><input type="password" name="<?php echo esc_attr(self::OPTION_KEY); ?>[secret_key]" value="<?php echo esc_attr($opts['secret_key']); ?>" class="regular-text code" /></td>
+                        <th scope="row">Unified AstroAllAPI Key (ask_...)</th>
+                        <td><input type="text" name="<?php echo esc_attr(self::OPTION_KEY); ?>[public_key]" value="<?php echo esc_attr($opts['public_key']); ?>" placeholder="ask_..." class="regular-text code" required /></td>
                     </tr>
                     <tr>
                         <th scope="row">Default Language</th>

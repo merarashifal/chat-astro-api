@@ -26,6 +26,7 @@ GEMINI_DEFAULT_MODEL = os.getenv("GEMINI_DEFAULT_MODEL", "gemini-flash-lite-late
 
 GOOGLE_TTS_SERVICE_ACCOUNT_PATH = os.getenv("GOOGLE_TTS_SERVICE_ACCOUNT_PATH", str(BASE_DIR / ".private" / "gcloud-tts-sa.json")).strip()
 GOOGLE_TTS_SERVICE_ACCOUNT_JSON = os.getenv("GOOGLE_TTS_SERVICE_ACCOUNT_JSON", "").strip()
+OUTBOUND_PROXY_URL = os.getenv("OUTBOUND_PROXY_URL", "").strip() or None
 
 DB_PATH = Path(os.getenv("CHAT_SAAS_DB_PATH", str(BASE_DIR / "chat_saas.db")))
 STATIC_DIR = BASE_DIR / "static"
@@ -38,3 +39,13 @@ ALLOWED_KUNDLI_PROVIDERS = ("astroallapi", "vedicastroapi")
 
 for _d in (STATIC_DIR, SAMPLES_DIR, MEDIA_DIR, PRIVATE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
+
+
+def make_external_async_client(timeout: float = 20.0, use_proxy: bool = True):
+    """Create an httpx.AsyncClient honoring optional OUTBOUND_PROXY_URL for external Google/API calls."""
+    import httpx
+
+    kwargs = {"timeout": timeout}
+    if use_proxy and OUTBOUND_PROXY_URL:
+        kwargs["proxy"] = OUTBOUND_PROXY_URL
+    return httpx.AsyncClient(**kwargs)

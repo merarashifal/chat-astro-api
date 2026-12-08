@@ -131,6 +131,7 @@ def init_db(db_path: Optional[str] = None) -> None:
                 email TEXT DEFAULT '',
                 name TEXT DEFAULT '',
                 company_name TEXT DEFAULT '',
+                unified_api_key TEXT DEFAULT '',
                 public_key TEXT UNIQUE NOT NULL,
                 secret_key TEXT UNIQUE NOT NULL,
                 allowed_domains TEXT DEFAULT '*',
@@ -292,6 +293,12 @@ def init_db(db_path: Optional[str] = None) -> None:
             """
         )
 
+        # Non-destructive column migrations for existing deployments
+        existing_t_cols = {r["name"] for r in conn.execute("PRAGMA table_info(tenants)").fetchall()}
+        if "unified_api_key" not in existing_t_cols:
+            conn.execute("ALTER TABLE tenants ADD COLUMN unified_api_key TEXT DEFAULT ''")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_tenants_unified_key ON tenants(unified_api_key)")
+
         # Seed dynamic consumption matrix if empty
         for action_key, label, desc, cost in DEFAULT_CONSUMPTION_MATRIX:
             conn.execute(
@@ -385,19 +392,21 @@ def get_or_provision_tenant_for_sso(
         if not row and email:
             row = conn.execute("SELECT * FROM tenants WHERE lower(email)=?", (email.lower().strip(),)).fetchone()
         if row:
-            # Keep email/name/kundli key fresh if still empty
-            new_kundli_key = row["kundli_api_key"] or astroallapi_key
+            # Keep email/name/unified key/kundli key fresh
+            new_unified_key = (astroallapi_key or "").strip() or (row["unified_api_key"] or "")
+            new_kundli_key = row["kundli_api_key"] or new_unified_key
             conn.execute(
                 """
                 UPDATE tenants
                 SET sso_user_id=COALESCE(NULLIF(sso_user_id,''), ?),
                     email=COALESCE(NULLIF(?,''), email),
                     name=COALESCE(NULLIF(?,''), name),
+                    unified_api_key=COALESCE(NULLIF(?,''), unified_api_key),
                     kundli_api_key=COALESCE(NULLIF(kundli_api_key,''), ?),
                     updated_at=?
                 WHERE id=?
                 """,
-                (sso_user_id, email, name, new_kundli_key, now_iso, row["id"]),
+                (sso_user_id, email, name, new_unified_key, new_kundli_key, now_iso, row["id"]),
             )
             seed_default_astrologers_for_tenant(conn, row["id"])
             conn.commit()
@@ -405,6 +414,7 @@ def get_or_provision_tenant_for_sso(
 
         tenant_id = f"ten_{secrets.token_hex(8)}"
         pk, sk = generate_tenant_keys()
+        clean_unified = (astroallapi_key or "").strip() or pk
         sandbox_row = conn.execute(
             "SELECT value FROM platform_settings WHERE key='default_tenant_sandbox_credits'"
         ).fetchone()
@@ -414,10 +424,10 @@ def get_or_provision_tenant_for_sso(
         conn.execute(
             """
             INSERT INTO tenants (
-                id, sso_user_id, email, name, company_name, public_key, secret_key,
+                id, sso_user_id, email, name, company_name, unified_api_key, public_key, secret_key,
                 allowed_domains, kundli_provider, kundli_api_key, cumulative_credits,
                 credits_expires_at, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, '*', 'astroallapi', ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '*', 'astroallapi', ?, ?, ?, ?, ?)
             """,
             (
                 tenant_id,
@@ -425,9 +435,10 @@ def get_or_provision_tenant_for_sso(
                 email.lower().strip(),
                 name or (email.split("@")[0] if email else "Astro Partner"),
                 company_name,
+                clean_unified,
                 pk,
                 sk,
-                astroallapi_key,
+                clean_unified,
                 sandbox_credits,
                 expires,
                 now_iso,
