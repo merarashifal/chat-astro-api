@@ -7,7 +7,7 @@
     <div class="lg:col-span-6 pt-1 min-w-0">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-indigo-50 border border-indigo-200 text-[#3730A3] text-xs font-semibold mb-5">
         <i data-lucide="mic" class="w-3.5 h-3.5"></i>
-        <span>AI Astrology Chat &amp; Google Cloud Chirp 3 Voice SaaS</span>
+        <span>AI Astrology Chat &amp; Natural Voice SaaS</span>
       </div>
 
       <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 leading-[1.12]">
@@ -15,7 +15,7 @@
       </h1>
 
       <p class="mt-4 sm:mt-5 text-base sm:text-lg text-stone-600 leading-relaxed max-w-xl">
-        Configure custom Vedic &amp; Tarot astrologer personas, natural <strong>Chirp 3 HD / Neural2</strong> voices, per-action seeker pricing, and product CTAs on <code class="text-xs px-1.5 py-0.5 rounded bg-stone-100 border border-stone-200 text-[#3730A3]">chat.astroallapi.com</code>—grounded in live Kundli charts.
+        Configure custom Vedic &amp; Tarot astrologer personas, natural multi-language voices, per-action seeker pricing, and product CTAs on <code class="text-xs px-1.5 py-0.5 rounded bg-stone-100 border border-stone-200 text-[#3730A3]">chat.astroallapi.com</code>—grounded in live Kundli charts.
       </p>
 
       <div class="mt-7 flex flex-wrap items-center gap-3">
@@ -36,8 +36,8 @@
       <!-- Proof Strip -->
       <div class="mt-8 sm:mt-10 pt-6 border-t border-stone-200 grid grid-cols-3 gap-3 sm:gap-6">
         <div>
-          <div class="text-lg sm:text-2xl font-extrabold text-[#3730A3] tabular">Chirp 3 HD</div>
-          <div class="text-[11px] sm:text-xs text-stone-500 mt-1">Hindi &amp; English Voices</div>
+          <div class="text-lg sm:text-2xl font-extrabold text-[#3730A3] tabular">16 Langs</div>
+          <div class="text-[11px] sm:text-xs text-stone-500 mt-1">HD Voice &amp; Text</div>
         </div>
         <div>
           <div class="text-lg sm:text-2xl font-extrabold text-stone-900 tabular">2-Line JS</div>
@@ -61,17 +61,17 @@
           reply: 'आपकी जन्म कुंडली में 7वें भाव पर गुरु की शुभ दृष्टि और शुक्र महादशा के अंतर्दशा चरण के अनुसार, आगामी 6 महीनों में संबंध और कार्यक्षेत्र दोनों में स्थिर प्रगति का योग बन रहा है।',
           ctaTitle: '36-Guna Ashtakoot Match Report',
           ctaMeta: 'Live Kundli Match · Instant PDF',
-          audioUrl: '/static/voice-samples/hi-IN-Chirp3-HD-Achernar__1_00.mp3',
-          voiceName: 'hi-IN-Chirp3-HD-Achernar'
+          audioUrl: '/static/voice-samples/sample-hi.mp3',
+          voiceName: 'Hindi HD Studio Voice'
         },
         en: {
           persona: 'Acharya Raghav · Career, Dashas &amp; Remedies',
           prompt: 'When does my Jupiter Antardasha bring career growth?',
           reply: 'With Jupiter aspecting your 10th house from the Lagna chart and Mercury active in your current Bhukti, strategic leadership transitions favor you starting next quarter.',
           ctaTitle: '2026–27 Career &amp; Varshapal PDF',
-          ctaMeta: 'Swiss Ephemeris DE431 · 16 Languages',
-          audioUrl: '/static/voice-samples/en-IN-Chirp3-HD-Achernar__1_00.mp3',
-          voiceName: 'en-IN-Chirp3-HD-Achernar'
+          ctaMeta: 'Live Kundli Calc · 16 Languages',
+          audioUrl: '/static/voice-samples/sample-en.mp3',
+          voiceName: 'English (IN) HD Studio Voice'
         }
       },
       toggleAudio() {
@@ -92,10 +92,10 @@
     }">
       <div class="px-4 py-3 bg-[#0B1120] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 text-xs font-semibold">
-          <button type="button" @click="lang='hi'; audioPlaying=false; $refs.heroAudio && $refs.heroAudio.pause()" :class="lang==='hi' ? 'bg-[#3730A3] text-white' : 'text-slate-400 hover:text-white'" class="px-3 py-1.5 rounded-md transition">Hindi (Chirp 3 HD)</button>
+          <button type="button" @click="lang='hi'; audioPlaying=false; $refs.heroAudio && $refs.heroAudio.pause()" :class="lang==='hi' ? 'bg-[#3730A3] text-white' : 'text-slate-400 hover:text-white'" class="px-3 py-1.5 rounded-md transition">Hindi (HD Voice)</button>
           <button type="button" @click="lang='en'; audioPlaying=false; $refs.heroAudio && $refs.heroAudio.pause()" :class="lang==='en' ? 'bg-[#3730A3] text-white' : 'text-slate-400 hover:text-white'" class="px-3 py-1.5 rounded-md transition">English (IN)</button>
         </div>
-        <span class="text-[11px] font-mono text-emerald-400">SSE Stream · Kundli Grounded</span>
+        <span class="text-[11px] font-mono text-emerald-400">Live Stream · Kundli Grounded</span>
       </div>
 
       <div class="p-4 sm:p-5 space-y-4">
