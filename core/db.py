@@ -9,9 +9,9 @@ from core.config import ALLOWED_KUNDLI_PROVIDERS, DB_PATH
 
 DEFAULT_CONSUMPTION_MATRIX = [
     ("text_chat", "Standard Text Chat Reply", "Per AI astrologer text reply or quick-chip follow-up", 1),
-    ("voice_chat", "Voice Consultation Turn", "Spoken audio question + Gemini audio understanding + 30s Google TTS MP3 reply", 5),
+    ("voice_chat", "Voice Consultation Turn", "Spoken audio question + AI response + 30s HD voice MP3 reply", 5),
     ("deep_dive", "Detailed Deep-Dive Report", "Expanded planetary, Dasha timing, and Dosha deep-dive answer", 3),
-    ("tts_read", "On-Demand Listen (TTS)", "Read any existing text reply aloud via Google Cloud Chirp 3 / Neural2 MP3", 2),
+    ("tts_read", "On-Demand Listen (TTS)", "Read any existing text reply aloud via multi-language HD voice MP3", 2),
     ("chart_fetch", "Initial Kundli Sync", "First-time birth chart normalization & caching for a seeker", 1),
 ]
 
