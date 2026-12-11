@@ -21,6 +21,7 @@ from core.config import (
     ASTROALLAPI_BASE_URL,
     ASTROALLAPI_PUBLIC_URL,
     BASE_DIR,
+    get_ga_measurement_id,
 )
 from core.db import get_conn, get_or_provision_tenant_for_sso, generate_tenant_keys
 from core.google_tts import get_or_create_sample_mp3, get_voices_catalog, is_tts_configured
@@ -35,6 +36,7 @@ from core.sso import (
 )
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates.env.globals["get_ga_measurement_id"] = get_ga_measurement_id
 
 router = APIRouter(tags=["Tenant Portal & SSR Pages"])
 

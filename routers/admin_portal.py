@@ -14,7 +14,7 @@ from core.billing import (
     update_consumption_matrix,
     upsert_pack,
 )
-from core.config import APP_ENV, ASTROALLAPI_BASE_URL, ASTROALLAPI_PUBLIC_URL, BASE_DIR
+from core.config import APP_ENV, ASTROALLAPI_BASE_URL, ASTROALLAPI_PUBLIC_URL, BASE_DIR, get_ga_measurement_id
 from core.db import get_conn
 from core.google_tts import (
     get_service_account,
@@ -27,6 +27,7 @@ from core.google_tts import (
 from core.sso import is_super_admin, require_super_admin, resolve_portal_tenant
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates.env.globals["get_ga_measurement_id"] = get_ga_measurement_id
 router = APIRouter(tags=["Platform Super Admin"])
 
 

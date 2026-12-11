@@ -41,6 +41,33 @@ for _d in (STATIC_DIR, SAMPLES_DIR, MEDIA_DIR, PRIVATE_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 
+def get_ga_measurement_id() -> str:
+    import re
+    import sqlite3
+
+    pat = re.compile(r"^(G|GT)-[A-Z0-9]{4,20}$")
+    env_val = os.getenv("GA_MEASUREMENT_ID", "").strip().upper()
+    if env_val and pat.match(env_val):
+        return env_val
+    try:
+        db_p = Path(ASTROALLAPI_DB_PATH)
+        if db_p.exists():
+            conn = sqlite3.connect(str(db_p), timeout=2.0)
+            try:
+                row = conn.execute(
+                    "SELECT value FROM billing_settings WHERE key='ga_measurement_id'"
+                ).fetchone()
+                if row and row[0]:
+                    db_val = str(row[0]).strip().upper()
+                    if pat.match(db_val):
+                        return db_val
+            finally:
+                conn.close()
+    except Exception:
+        pass
+    return ""
+
+
 def make_external_async_client(timeout: float = 20.0, use_proxy: bool = True):
     """Create an httpx.AsyncClient honoring optional OUTBOUND_PROXY_URL for external Google/API calls."""
     import httpx
