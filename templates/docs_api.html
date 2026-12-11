@@ -1,16 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Websites & Mobile App REST API Docs — Chat.AstroAllAPI.com{% endblock %}
+{% block title %}Websites &amp; Mobile App REST API Docs — Chat.AstroAllAPI.com{% endblock %}
 {% block content %}
-<div class="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-  <div>
-    <h1 class="text-3xl font-extrabold text-white">Universal Web SDK & Mobile REST/SSE APIs</h1>
-    <p class="text-slate-400 mt-2 text-sm">Integrate multi-astrologer text + voice consultations on any website stack (HTML, React, Next.js, Shopify, PHP, Laravel, WordPress) or native mobile app (Flutter, React Native, Android Kotlin, iOS Swift).</p>
+<section class="relative overflow-hidden border-b border-stone-200 bg-white/85">
+  <img src="/static/img/celestial-astrolabe.svg" alt="" aria-hidden="true" class="pointer-events-none select-none absolute -right-20 -top-24 w-[420px] h-[420px] opacity-70 hidden md:block" />
+  <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="text-xs font-bold uppercase tracking-wider text-[#3730A3]">Developer Integration Docs</div>
+    <h1 class="mt-2 text-3xl sm:text-4xl font-extrabold text-stone-900 tracking-tight">Universal Web SDK &amp; Mobile REST/SSE APIs</h1>
+    <p class="text-stone-600 mt-3 text-sm sm:text-base max-w-3xl leading-relaxed">
+      Embed multi-astrologer text &amp; Google Cloud voice consultations on any website stack (HTML, React, Next.js, Shopify, PHP, Laravel, WordPress) or native mobile app (Flutter, React Native, Kotlin, Swift).
+    </p>
   </div>
+</section>
 
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-6">
 {% set sample_key = (tenant.unified_api_key if tenant else '') or 'ask_YOUR_UNIFIED_KEY' %}
-  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 min-w-0 space-y-3">
-    <h2 class="text-lg font-bold text-white">1. Any Website (2-Line Drop-In JS SDK)</h2>
-    <pre class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-violet-300 overflow-x-auto">&lt;!-- Place anywhere for the Astrologer Directory Grid --&gt;
+  <div class="paper-card rounded-xl p-5 sm:p-6 min-w-0 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base sm:text-lg font-bold text-stone-900">1. Any Website (2-Line Drop-In JS SDK)</h2>
+      <span class="font-mono text-[11px] px-2.5 py-0.5 rounded bg-indigo-50 text-[#3730A3] border border-indigo-200">HTML · WordPress · React</span>
+    </div>
+    <pre class="p-4 rounded-xl bg-[#0F172A] border border-slate-800 text-xs text-indigo-300 overflow-x-auto leading-relaxed">&lt;!-- Place anywhere for the Astrologer Directory Grid --&gt;
 &lt;div data-astro-directory&gt;&lt;/div&gt;
 
 &lt;!-- Load Universal SDK --&gt;
@@ -24,10 +33,15 @@
   data-floating="true"&gt;&lt;/script&gt;</pre>
   </div>
 
-  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 min-w-0 space-y-3">
-    <h2 class="text-lg font-bold text-white">2. Mobile Apps & Custom Backends (REST + SSE)</h2>
-    <p class="text-xs text-slate-400">Authenticate using your single unified AstroAllAPI key <code>x-api-key: ask_...</code> across both Data APIs &amp; Chat/Voice consultations. Kundli charts only accept synced charts via your configured AstroAllAPI.com or VedicAstroAPI.com key (<code>POST /v1/kundli</code>).</p>
-    <pre class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-emerald-300 overflow-x-auto"># Step 1: Fetch Astrologer Directory
+  <div class="paper-card rounded-xl p-5 sm:p-6 min-w-0 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base sm:text-lg font-bold text-stone-900">2. Mobile Apps &amp; Custom Backends (REST + SSE)</h2>
+      <span class="font-mono text-[11px] px-2.5 py-0.5 rounded bg-orange-50 text-[#C2410C] border border-orange-200">x-api-key: ask_...</span>
+    </div>
+    <p class="text-xs text-stone-600 leading-relaxed">
+      Authenticate using your single unified AstroAllAPI key <code class="text-[#C2410C] font-semibold">x-api-key: ask_...</code> across both Data APIs and Chat/Voice consultations. Birth charts accept synced charts from AstroAllAPI.com or VedicAstroAPI.com (<code class="text-stone-800">POST /v1/kundli</code>).
+    </p>
+    <pre class="p-4 rounded-xl bg-[#0F172A] border border-slate-800 text-xs text-emerald-300 overflow-x-auto leading-relaxed"># Step 1: Fetch Astrologer Directory
 curl -H "x-api-key: {{ sample_key }}" "{{ base_url }}/v1/astrologers"
 
 # Step 2: Sync Birth Chart once for user (cached across all your astrologers)
@@ -50,22 +64,22 @@ curl -X POST "{{ base_url }}/v1/tts-read" \
   -H "x-api-key: {{ sample_key }}" -H "Content-Type: application/json" \
   -d '{"external_user_id":"u_42","astrologer_slug":"maa-niyati","message_id":12,"lang":"en"}'
 
-# Step 6 (Backend Server-to-Server Only, no browser Origin): Grant Seeker Credits after Stripe/Razorpay/IAP purchase
+# Step 6 (Backend Server-to-Server Only): Grant Seeker Credits after Razorpay/Stripe/IAP purchase
 curl -X POST "{{ base_url }}/v1/enduser/wallet/topup" \
   -H "x-api-key: {{ sample_key }}" -H "Content-Type: application/json" \
   -d '{"external_user_id":"u_42","credits":50}'</pre>
   </div>
 
-  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-2">
-    <h2 class="text-lg font-bold text-white">3. Live Platform Deduction Matrix</h2>
+  <div class="paper-card rounded-xl p-5 sm:p-6 min-w-0 space-y-2">
+    <h2 class="text-base sm:text-lg font-bold text-stone-900">3. Live Platform Deduction Matrix</h2>
     <div class="grid sm:grid-cols-2 gap-3 text-xs pt-2">
       {% for m in matrix %}
-      <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center">
-        <div>
-          <div class="font-bold text-white">{{ m.label }}</div>
-          <div class="text-slate-400">{{ m.action_key }}</div>
+      <div class="p-3.5 rounded-lg bg-[#FAF9F6] border border-stone-200 flex justify-between items-center gap-3">
+        <div class="min-w-0">
+          <div class="font-bold text-stone-900">{{ m.label }}</div>
+          <div class="font-mono text-stone-500 mt-0.5">{{ m.action_key }}</div>
         </div>
-        <span class="px-2.5 py-1 rounded bg-violet-950 text-violet-300 font-bold">{{ m.credits_cost }} cr</span>
+        <span class="px-2.5 py-1 rounded bg-indigo-50 border border-indigo-200 text-[#3730A3] font-bold shrink-0 tabular">{{ m.credits_cost }} cr</span>
       </div>
       {% endfor %}
     </div>

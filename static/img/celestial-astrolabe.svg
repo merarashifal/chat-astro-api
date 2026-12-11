@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" fill="none">
+  <defs>
+    <radialGradient id="warmGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C2410C" stop-opacity="0.13"/>
+      <stop offset="55%" stop-color="#D97706" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FAF9F6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="320" cy="320" r="300" fill="url(#warmGlow)"/>
+  <!-- Outer Ecliptic Rings -->
+  <circle cx="320" cy="320" r="276" stroke="#D6D3D1" stroke-width="1" stroke-dasharray="3 6"/>
+  <circle cx="320" cy="320" r="252" stroke="#C2410C" stroke-opacity="0.24" stroke-width="1.2"/>
+  <circle cx="320" cy="320" r="218" stroke="#A8A29E" stroke-opacity="0.35" stroke-width="1"/>
+  <circle cx="320" cy="320" r="176" stroke="#C2410C" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="6 4"/>
+  <circle cx="320" cy="320" r="126" stroke="#78716C" stroke-opacity="0.28" stroke-width="1"/>
+  <circle cx="320" cy="320" r="68" stroke="#C2410C" stroke-opacity="0.25" stroke-width="1.2"/>
+
+  <!-- 12 Rashi / House Radial Divisions (30 deg intervals) -->
+  <g stroke="#A8A29E" stroke-opacity="0.3" stroke-width="1">
+    <line x1="320" y1="68" x2="320" y2="572"/>
+    <line x1="68" y1="320" x2="572" y2="320"/>
+    <line x1="141.8" y1="141.8" x2="498.2" y2="498.2"/>
+    <line x1="498.2" y1="141.8" x2="141.8" y2="498.2"/>
+    <line x1="194" y1="101.8" x2="446" y2="538.2"/>
+    <line x1="446" y1="101.8" x2="194" y2="538.2"/>
+    <line x1="101.8" y1="194" x2="538.2" y2="446"/>
+    <line x1="538.2" y1="194" x2="101.8" y2="446"/>
+  </g>
+
+  <!-- North-Indian Kundli Sacred Geometry Diamond -->
+  <g stroke="#C2410C" stroke-opacity="0.24" stroke-width="1.2">
+    <rect x="142" y="142" width="356" height="356"/>
+    <polygon points="320,142 498,320 320,498 142,320"/>
+  </g>
+
+  <!-- Tilted Elliptical Orbital Paths -->
+  <ellipse cx="320" cy="320" rx="236" ry="98" transform="rotate(-24 320 320)" stroke="#C2410C" stroke-opacity="0.22" stroke-width="1.1"/>
+  <ellipse cx="320" cy="320" rx="204" ry="74" transform="rotate(32 320 320)" stroke="#D97706" stroke-opacity="0.22" stroke-width="1"/>
+
+  <!-- Celestial Ephemeris Nodes -->
+  <circle cx="516" cy="212" r="5" fill="#C2410C" fill-opacity="0.45"/>
+  <circle cx="516" cy="212" r="10" stroke="#C2410C" stroke-opacity="0.28" stroke-width="1"/>
+  <circle cx="152" cy="404" r="4.5" fill="#D97706" fill-opacity="0.45"/>
+  <circle cx="320" cy="68" r="4" fill="#111827" fill-opacity="0.3"/>
+  <circle cx="446" cy="498" r="3.5" fill="#C2410C" fill-opacity="0.4"/>
+  <circle cx="218" cy="184" r="3" fill="#3730A3" fill-opacity="0.35"/>
+
+  <!-- Cardinal Degree Markers -->
+  <g fill="#78716C" fill-opacity="0.55" font-family="monospace" font-size="10">
+    <text x="312" y="54">0°</text>
+    <text x="580" y="324">90°</text>
+    <text x="308" y="592">180°</text>
+    <text x="38" y="324">270°</text>
+  </g>
+</svg>

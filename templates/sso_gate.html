@@ -1,32 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Sign In — Chat.AstroAllAPI.com SSO{% endblock %}
 {% block content %}
-<div class="max-w-md mx-auto my-16 px-4">
-  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-8 shadow-2xl">
-    <div class="text-center mb-6">
-      <div class="w-12 h-12 rounded-2xl bg-violet-600/20 border border-violet-500/40 flex items-center justify-center text-2xl mx-auto mb-3">🔐</div>
-      <h1 class="text-xl font-bold text-white">Single Sign-On with AstroAllAPI</h1>
-      <p class="text-sm text-slate-400 mt-1.5">Sign in once on AstroAllAPI.com to automatically unlock Chat Studio, API keys, and cumulative billing.</p>
+<div class="max-w-4xl mx-auto my-8 sm:my-14 px-4 sm:px-6">
+  <div class="grid md:grid-cols-12 bg-white border border-stone-200 rounded-xl overflow-hidden shadow-sm">
+    <div class="md:col-span-7 min-w-0 p-6 sm:p-9">
+      <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-indigo-50 border border-indigo-200 text-[#3730A3] text-[11px] font-semibold mb-4">
+        <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+        <span>AstroAllAPI Unified Single Sign-On</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Sign In to Partner Studio</h1>
+      <p class="text-xs sm:text-sm text-stone-600 mt-2 leading-relaxed">
+        Sign in once on <strong>astroallapi.com</strong> to automatically unlock your Chat &amp; Voice Studio, unified <code class="text-xs text-[#C2410C]">ask_...</code> API key, and shared billing wallet.
+      </p>
+
+      <a href="{{ astro_login_url }}" class="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#3730A3] hover:bg-[#312E81] font-semibold text-white text-sm transition">
+        <span>Continue with AstroAllAPI.com SSO</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+
+      {% if app_env == 'development' %}
+      <div class="mt-6 pt-6 border-t border-stone-200" x-data="{ email: 'admin@astroallapi.com', name: 'Platform Owner', loading: false, err: '' }">
+        <p class="text-[11px] uppercase tracking-wider text-[#C2410C] font-semibold mb-2">Local Development Sandbox Login</p>
+        <div class="space-y-2.5">
+          <input x-model="email" type="email" placeholder="admin@astroallapi.com" class="w-full px-3 py-2 rounded-lg bg-white border border-stone-300 text-sm text-stone-900" />
+          <input x-model="name" type="text" placeholder="Display Name" class="w-full px-3 py-2 rounded-lg bg-white border border-stone-300 text-sm text-stone-900" />
+          <button @click="loading=true; err=''; fetch('/portal/api/dev-sandbox-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,name})}).then(r=>r.json()).then(d=>{if(d.status===200){window.location.href='{{ next_path or '/dashboard' }}';}else{err=d.detail?.error||'Failed';loading=false;}})" :disabled="loading" class="w-full py-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 border border-stone-300 text-xs font-semibold text-stone-800 transition">
+            <span x-show="!loading">Enter Dev Sandbox as Partner / Super Admin</span>
+            <span x-show="loading">Signing in...</span>
+          </button>
+          <p x-show="err" x-text="err" class="text-xs text-rose-700"></p>
+        </div>
+      </div>
+      {% endif %}
     </div>
 
-    <a href="{{ astro_login_url }}" class="w-full block text-center py-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-95 font-semibold text-white text-sm shadow-lg shadow-violet-600/25">
-      Continue with AstroAllAPI.com SSO →
-    </a>
-
-    {% if app_env == 'development' %}
-    <div class="mt-6 pt-6 border-t border-slate-800" x-data="{ email: 'admin@astroallapi.com', name: 'Platform Owner', loading: false, err: '' }">
-      <p class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold mb-2">Local Development Sandbox Login</p>
-      <div class="space-y-2.5">
-        <input x-model="email" type="email" placeholder="admin@astroallapi.com" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
-        <input x-model="name" type="text" placeholder="Display Name" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
-        <button @click="loading=true; err=''; fetch('/portal/api/dev-sandbox-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,name})}).then(r=>r.json()).then(d=>{if(d.status===200){window.location.href='{{ next_path or '/dashboard' }}';}else{err=d.detail?.error||'Failed';loading=false;}})" :disabled="loading" class="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
-          <span x-show="!loading">Enter Dev Sandbox as Partner / Super Admin</span>
-          <span x-show="loading">Signing in…</span>
-        </button>
-        <p x-show="err" x-text="err" class="text-xs text-rose-400"></p>
+    <div class="relative overflow-hidden md:col-span-5 min-w-0 bg-[#0F172A] text-slate-200 p-6 sm:p-8 flex flex-col justify-between border-t md:border-t-0 md:border-l border-stone-200">
+      <img src="/static/img/celestial-astrolabe.svg" alt="" aria-hidden="true" class="pointer-events-none select-none absolute -right-24 -bottom-24 w-72 h-72 opacity-20 invert" />
+      <div class="relative z-10">
+        <div class="text-[11px] font-mono uppercase tracking-wider text-indigo-400 font-semibold">Included With Your Account</div>
+        <h2 class="mt-2 text-lg font-bold text-white">One Platform, Unified Billing</h2>
+        <p class="mt-2 text-xs text-slate-400 leading-relaxed">
+          Manage AI astrologers, Chirp 3 HD Hindi &amp; English voice samples, keyword CTAs, and WordPress embedding from one workspace.
+        </p>
+      </div>
+      <div class="relative z-10 mt-6 pt-5 border-t border-slate-800 space-y-2.5 text-xs text-slate-300">
+        <div class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>Instant SSO from astroallapi.com</span></div>
+        <div class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>Single ask_... key across Data &amp; Chat</span></div>
+        <div class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>MeraRashifal Technologies GST invoicing</span></div>
       </div>
     </div>
-    {% endif %}
   </div>
 </div>
 {% endblock %}

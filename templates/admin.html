@@ -1,87 +1,87 @@
 {% extends "base.html" %}
 {% block title %}Super Admin Console — Chat.AstroAllAPI.com{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8" x-data="superAdmin()" x-init="init()">
-  <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8" x-data="superAdmin()" x-init="init()">
+  <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-stone-200">
     <div>
-      <span class="text-[11px] uppercase tracking-wider font-bold text-amber-400">Platform Super Admin</span>
-      <h1 class="text-2xl font-extrabold text-white">Credit Matrix, Packs & Global TTS Control</h1>
+      <span class="text-[11px] uppercase tracking-wider font-bold text-[#C2410C]">Platform Super Admin</span>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">Credit Matrix, Packs &amp; Global TTS Control</h1>
     </div>
-    <a href="/dashboard" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">← Back to Studio</a>
+    <a href="/dashboard" class="px-4 py-2 rounded-lg bg-white hover:bg-stone-50 border border-stone-300 text-xs font-semibold text-stone-800 transition">← Back to Studio</a>
   </div>
 
-  <div x-show="toast" x-text="toast" class="my-4 px-4 py-2.5 rounded-xl bg-emerald-950/80 border border-emerald-700/60 text-emerald-200 text-xs font-semibold"></div>
-  <div x-show="err" x-text="err" class="my-4 px-4 py-2.5 rounded-xl bg-rose-950/80 border border-rose-700/60 text-rose-200 text-xs font-semibold"></div>
+  <div x-show="toast" x-text="toast" class="my-4 px-4 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold"></div>
+  <div x-show="err" x-text="err" class="my-4 px-4 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold"></div>
 
   <!-- 1. Dynamic Credit Consumption Matrix -->
   <div class="grid lg:grid-cols-12 gap-6 mt-6">
-    <div class="lg:col-span-6 bg-[#111827] border border-slate-800 rounded-2xl p-6">
-      <h2 class="text-lg font-bold text-white mb-1">Credit Consumption Matrix (Live)</h2>
-      <p class="text-xs text-slate-400 mb-4">Change any credit cost below — updates deduct from every tenant's cumulative wallet immediately.</p>
+    <div class="lg:col-span-6 min-w-0 paper-card rounded-xl p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-bold text-stone-900 mb-1">Credit Consumption Matrix (Live)</h2>
+      <p class="text-xs text-stone-600 mb-4">Change any credit cost below — updates deduct from every tenant's cumulative wallet immediately.</p>
       <div class="space-y-3">
         <template x-for="m in matrix" :key="m.action_key">
-          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3 text-xs">
-            <div class="flex-1">
-              <div class="font-mono text-[11px] text-violet-400" x-text="m.action_key"></div>
-              <input x-model="m.label" class="mt-1 w-full bg-transparent font-semibold text-white border-b border-slate-800 focus:border-violet-500 outline-none" />
-              <div class="text-slate-500 mt-0.5" x-text="m.description"></div>
+          <div class="p-3.5 rounded-lg bg-[#FAF9F6] border border-stone-200 flex items-center justify-between gap-3 text-xs">
+            <div class="flex-1 min-w-0">
+              <div class="font-mono text-[11px] text-[#3730A3] font-semibold" x-text="m.action_key"></div>
+              <input x-model="m.label" class="mt-1 w-full bg-transparent font-semibold text-stone-900 border-b border-stone-200 focus:border-[#3730A3] outline-none" />
+              <div class="text-stone-500 mt-0.5" x-text="m.description"></div>
             </div>
-            <div class="w-24 text-right">
-              <label class="block text-[10px] text-slate-400 mb-1">Credits</label>
-              <input type="number" min="0" x-model.number="m.credits_cost" class="w-20 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-bold text-center" />
+            <div class="w-24 text-right shrink-0">
+              <label class="block text-[10px] text-stone-500 uppercase font-semibold mb-1">Credits</label>
+              <input type="number" min="0" x-model.number="m.credits_cost" class="w-20 px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-900 font-bold text-center tabular" />
             </div>
           </div>
         </template>
       </div>
-      <button @click="saveMatrix()" class="mt-4 w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Save Consumption Matrix Live</button>
+      <button @click="saveMatrix()" class="mt-4 w-full py-2.5 rounded-lg bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-xs transition">Save Consumption Matrix Live</button>
     </div>
 
     <!-- 2. Google Cloud TTS Global Service Account & Sync -->
-    <div class="lg:col-span-6 bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-white">Global Google Cloud TTS Engine</h2>
-        <span class="px-2.5 py-1 rounded-full font-semibold" :class="tts.configured ? 'bg-emerald-950 text-emerald-300' : 'bg-rose-950 text-rose-300'" x-text="tts.configured ? 'Configured (' + tts.catalog_count + ' voices)' : 'Not Configured'"></span>
+    <div class="lg:col-span-6 min-w-0 paper-card rounded-xl p-5 sm:p-6 space-y-4 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-stone-900">Global Google Cloud TTS Engine</h2>
+        <span class="px-2.5 py-1 rounded-md font-semibold border" :class="tts.configured ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'" x-text="tts.configured ? 'Configured (' + tts.catalog_count + ' voices)' : 'Not Configured'"></span>
       </div>
-      <div x-show="tts.client_email" class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-300">
-        Service Account: <b class="text-white" x-text="tts.client_email"></b>
+      <div x-show="tts.client_email" class="p-3 rounded-lg bg-[#FAF9F6] border border-stone-200 text-stone-700 break-all">
+        Service Account: <strong class="text-stone-900" x-text="tts.client_email"></strong>
       </div>
       <div class="flex gap-2">
-        <button @click="syncVoices()" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 font-bold text-white">↻ Sync Live Google Voices & Auto-Migrate</button>
+        <button @click="syncVoices()" class="px-4 py-2 rounded-lg bg-[#3730A3] hover:bg-[#312E81] font-semibold text-white transition">Sync Live Google Voices &amp; Auto-Migrate</button>
       </div>
       <div>
-        <label class="block text-slate-400 mb-1">Update Service Account JSON (optional)</label>
-        <textarea x-model="saJsonInput" rows="3" placeholder="{ &quot;type&quot;: &quot;service_account&quot;, ... }" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"></textarea>
-        <button @click="saveTtsCreds()" class="mt-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 font-semibold text-white">Save Credentials JSON</button>
+        <label class="block font-semibold text-stone-600 uppercase text-[11px] mb-1">Update Service Account JSON (optional)</label>
+        <textarea x-model="saJsonInput" rows="3" placeholder="{ &quot;type&quot;: &quot;service_account&quot;, ... }" class="w-full px-3 py-2 rounded-lg bg-white border border-stone-300 text-stone-900 font-mono"></textarea>
+        <button @click="saveTtsCreds()" class="mt-2 px-4 py-2 rounded-lg bg-[#111827] hover:bg-stone-800 font-semibold text-white transition">Save Credentials JSON</button>
       </div>
     </div>
   </div>
 
   <!-- 3. Cumulative Credit Packs Manager -->
-  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 mt-6">
-    <h2 class="text-lg font-bold text-white mb-4">Cumulative Credit Packs Manager</h2>
-    <div class="grid md:grid-cols-6 gap-2.5 text-xs mb-4 bg-slate-900/70 p-4 rounded-xl border border-slate-800">
-      <input x-model="packForm.name" placeholder="Pack Name" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white" />
-      <input type="number" x-model.number="packForm.credits" placeholder="Credits" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white" />
-      <input type="number" x-model.number="packForm.price_inr" placeholder="INR" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white" />
-      <input type="number" x-model.number="packForm.price_usd" placeholder="USD" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white" />
-      <input type="number" x-model.number="packForm.validity_days" placeholder="Validity Days" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-white" />
-      <button @click="savePack()" class="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 font-bold text-white">Save Pack</button>
+  <div class="paper-card rounded-xl p-5 sm:p-6 mt-6">
+    <h2 class="text-base sm:text-lg font-bold text-stone-900 mb-4">Cumulative Credit Packs Manager</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs mb-4 bg-[#FAF9F6] p-4 rounded-xl border border-stone-200">
+      <input x-model="packForm.name" placeholder="Pack Name" class="px-3 py-2 rounded-lg bg-white border border-stone-300 text-stone-900" />
+      <input type="number" x-model.number="packForm.credits" placeholder="Credits" class="px-3 py-2 rounded-lg bg-white border border-stone-300 text-stone-900 tabular" />
+      <input type="number" x-model.number="packForm.price_inr" placeholder="INR" class="px-3 py-2 rounded-lg bg-white border border-stone-300 text-stone-900 tabular" />
+      <input type="number" x-model.number="packForm.price_usd" placeholder="USD" class="px-3 py-2 rounded-lg bg-white border border-stone-300 text-stone-900 tabular" />
+      <input type="number" x-model.number="packForm.validity_days" placeholder="Validity Days" class="px-3 py-2 rounded-lg bg-white border border-stone-300 text-stone-900 tabular" />
+      <button @click="savePack()" class="px-4 py-2 rounded-lg bg-[#3730A3] hover:bg-[#312E81] font-semibold text-white transition">Save Pack</button>
     </div>
     <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs">
-        <thead class="text-slate-400 border-b border-slate-800">
-          <tr><th class="py-2">Pack</th><th class="py-2">Credits</th><th class="py-2">Price INR / USD</th><th class="py-2">Validity</th><th class="py-2">Actions</th></tr>
+      <table class="w-full text-left text-xs tabular">
+        <thead class="text-stone-500 border-b border-stone-200 uppercase text-[10px] font-semibold tracking-wider">
+          <tr><th class="py-2.5 px-3">Pack</th><th class="py-2.5 px-3">Credits</th><th class="py-2.5 px-3">Price INR / USD</th><th class="py-2.5 px-3">Validity</th><th class="py-2.5 px-3">Actions</th></tr>
         </thead>
-        <tbody class="divide-y divide-slate-800">
+        <tbody class="divide-y divide-stone-100">
           <template x-for="p in packs" :key="p.id">
             <tr>
-              <td class="py-2.5 font-semibold text-white" x-text="p.name + (p.badge ? ' ['+p.badge+']' : '')"></td>
-              <td class="py-2.5 text-violet-300 font-bold" x-text="p.credits"></td>
-              <td class="py-2.5 text-slate-300" x-text="'₹' + p.price_inr + ' / $' + p.price_usd"></td>
-              <td class="py-2.5 text-slate-400" x-text="p.validity_days + ' days'"></td>
-              <td class="py-2.5 space-x-3">
-                <button @click="packForm=Object.assign({}, p)" class="text-violet-400 hover:underline">Edit</button>
-                <button @click="delPack(p.id)" class="text-rose-400 hover:underline">Delete</button>
+              <td class="py-2.5 px-3 font-semibold text-stone-900" x-text="p.name + (p.badge ? ' ['+p.badge+']' : '')"></td>
+              <td class="py-2.5 px-3 text-[#3730A3] font-bold" x-text="p.credits"></td>
+              <td class="py-2.5 px-3 text-stone-700" x-text="'₹' + p.price_inr + ' / $' + p.price_usd"></td>
+              <td class="py-2.5 px-3 text-stone-500" x-text="p.validity_days + ' days'"></td>
+              <td class="py-2.5 px-3 space-x-3">
+                <button @click="packForm=Object.assign({}, p)" class="text-[#3730A3] font-semibold hover:underline">Edit</button>
+                <button @click="delPack(p.id)" class="text-rose-700 font-semibold hover:underline">Delete</button>
               </td>
             </tr>
           </template>
@@ -91,21 +91,21 @@
   </div>
 
   <!-- 4. Tenants Table & Manual Credit Grant -->
-  <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 mt-6">
-    <h2 class="text-lg font-bold text-white mb-4">Registered B2B Tenants</h2>
+  <div class="paper-card rounded-xl p-5 sm:p-6 mt-6">
+    <h2 class="text-base sm:text-lg font-bold text-stone-900 mb-4">Registered B2B Tenants</h2>
     <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs">
-        <thead class="text-slate-400 border-b border-slate-800">
-          <tr><th class="py-2">Email</th><th class="py-2">Kundli Provider</th><th class="py-2">Cumulative Credits</th><th class="py-2">Grant Credits</th></tr>
+      <table class="w-full text-left text-xs tabular">
+        <thead class="text-stone-500 border-b border-stone-200 uppercase text-[10px] font-semibold tracking-wider">
+          <tr><th class="py-2.5 px-3">Email</th><th class="py-2.5 px-3">Kundli Provider</th><th class="py-2.5 px-3">Cumulative Credits</th><th class="py-2.5 px-3">Grant Credits</th></tr>
         </thead>
-        <tbody class="divide-y divide-slate-800">
+        <tbody class="divide-y divide-stone-100">
           <template x-for="t in tenants" :key="t.id">
             <tr>
-              <td class="py-2.5 font-semibold text-white" x-text="t.email || t.id"></td>
-              <td class="py-2.5 font-mono text-slate-300" x-text="t.kundli_provider"></td>
-              <td class="py-2.5 font-bold text-emerald-300" x-text="t.cumulative_credits"></td>
-              <td class="py-2.5">
-                <button @click="grantTenant(t.id, 500)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-violet-600 text-white font-semibold">+500 cr</button>
+              <td class="py-2.5 px-3 font-semibold text-stone-900" x-text="t.email || t.id"></td>
+              <td class="py-2.5 px-3 font-mono text-stone-700" x-text="t.kundli_provider"></td>
+              <td class="py-2.5 px-3 font-bold text-emerald-700" x-text="t.cumulative_credits"></td>
+              <td class="py-2.5 px-3">
+                <button @click="grantTenant(t.id, 500)" class="px-2.5 py-1 rounded bg-stone-100 hover:bg-[#3730A3] hover:text-white border border-stone-300 text-stone-800 font-semibold transition">+500 cr</button>
               </td>
             </tr>
           </template>
