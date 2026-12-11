@@ -57,8 +57,22 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
-    Chat.AstroAllAPI.com · Commercial Multi-Tenant Vedic Chat & Voice SaaS · Unified SSO with AstroAllAPI.com
+  <footer class="border-t border-slate-800/80 bg-[#0b1120]/70 py-8 px-4 sm:px-6 text-xs text-slate-400">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">🪷</span>
+        <span>&copy; 2026 <strong class="text-slate-200">MeraRashifal Technologies</strong> · Chat.AstroAllAPI.com</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-slate-400">
+        <a href="/docs/api" class="hover:text-white transition">Chat &amp; Voice API Docs</a>
+        <a href="https://astroallapi.com/" class="hover:text-white transition">AstroAllAPI Home</a>
+        <a href="https://api.astroallapi.com/" class="hover:text-white transition">API Explorer</a>
+        <a href="https://astroallapi.com/pricing" class="hover:text-white transition">Pricing</a>
+        <a href="https://astroallapi.com/terms" class="hover:text-white transition">Terms &amp; Conditions</a>
+        <a href="https://astroallapi.com/privacy" class="hover:text-white transition">DPDP Privacy Policy</a>
+        <a href="https://astroallapi.com/contact" class="hover:text-white transition">Support</a>
+      </div>
+    </div>
   </footer>
   {% block scripts_extra %}{% endblock %}
 </body>
