@@ -5,9 +5,9 @@
   <!-- Top Bar -->
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
     <div>
-      <div class="flex items-center gap-2.5">
-        <h1 class="text-2xl font-extrabold text-white" x-text="tenant.brand_name || 'Partner Studio'"></h1>
-        <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300" x-text="tenant.email"></span>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="text-xl sm:text-2xl font-extrabold text-white" x-text="tenant.brand_name || 'Partner Studio'"></h1>
+        <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 max-w-full truncate" x-text="tenant.email"></span>
       </div>
       <p class="text-sm text-slate-400 mt-1">Manage astrologer personas, Google Cloud TTS voices, end-user pricing, CTAs, and strict AstroAllAPI / VedicAstroAPI Kundli keys.</p>
     </div>
@@ -42,7 +42,7 @@
 
   <!-- TAB 1: ASTROLOGERS -->
   <div x-show="tab==='astrologers'" class="grid lg:grid-cols-12 gap-6">
-    <div class="lg:col-span-5 space-y-3">
+    <div class="lg:col-span-5 min-w-0 space-y-3">
       <div class="flex items-center justify-between mb-2">
         <h2 class="font-bold text-white">Your Configured Astrologers</h2>
         <button @click="resetAstroForm()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">+ Add Astrologer</button>
@@ -72,7 +72,7 @@
       </template>
     </div>
 
-    <div class="lg:col-span-7 bg-[#111827] border border-slate-800 rounded-2xl p-6">
+    <div class="lg:col-span-7 min-w-0 bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-bold text-white" x-text="astroForm.id ? 'Edit Astrologer: ' + astroForm.name : 'Create New Astrologer Persona'"></h3>
         <button x-show="astroForm.id" @click="deleteAstro(astroForm.id)" class="text-xs text-rose-400 hover:underline">Delete</button>
@@ -223,14 +223,14 @@
 
   <!-- TAB 3: KUNDLI KEY, API KEYS & EMBED -->
   <div x-show="tab==='integration'" class="grid lg:grid-cols-2 gap-6">
-    <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
+    <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 min-w-0 space-y-4 text-xs">
       <h2 class="text-lg font-bold text-white">Kundli Provider & Brand Settings</h2>
       <p class="text-slate-400">Restricted exclusively to <strong>AstroAllAPI.com</strong> or <strong>VedicAstroAPI.com</strong> keys.</p>
       <div>
         <label class="block text-slate-400 mb-1">Brand / Widget Header Title</label>
         <input x-model="tenant.brand_name" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white" />
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-slate-400 mb-1">Strict Kundli Source</label>
           <select x-model="tenant.kundli_provider" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white">
@@ -247,7 +247,7 @@
         <label class="block text-slate-400 mb-1">Kundli API Key (<span x-text="tenant.kundli_provider"></span>) — auto-uses your Unified Key if AstroAllAPI</label>
         <input x-model="tenant.kundli_api_key" placeholder="Uses your Unified AstroAllAPI key automatically" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono" />
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-slate-400 mb-1">Allowed Website Origins (* or domain.com)</label>
           <input x-model="tenant.allowed_domains" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white" />
@@ -260,8 +260,8 @@
       <button @click="saveSettings()" class="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 font-bold text-white">Save Configuration</button>
     </div>
 
-    <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
-      <div class="flex items-center justify-between">
+    <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 min-w-0 space-y-4 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-bold text-white">Unified API Key &amp; Embed Code</h2>
         <button @click="regenKeys()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">↻ Rotate Unified Key</button>
       </div>
@@ -283,7 +283,7 @@
   <!-- TAB 4: WALLET & CONSUMPTION -->
   <div x-show="tab==='wallet'" class="space-y-6">
     <div class="grid md:grid-cols-2 gap-6">
-      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 min-w-0">
         <h2 class="text-lg font-bold text-white mb-1">Buy API, Chat &amp; Combined Bundles</h2>
         <p class="text-xs text-slate-400 mb-3">Single Razorpay checkout &amp; GST invoice via AstroAllAPI.com — credits add directly to your unified account.</p>
         <div class="grid sm:grid-cols-2 gap-3">
@@ -303,7 +303,7 @@
         </div>
       </div>
 
-      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-6 min-w-0">
         <h2 class="text-lg font-bold text-white mb-3">Active Platform Deduction Rates</h2>
         <div class="space-y-2">
           <template x-for="m in consumption_matrix" :key="m.action_key">
