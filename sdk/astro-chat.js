@@ -184,7 +184,7 @@
           + '  <div class="ac-stats">'
           + '    <span>⭐ ' + a.stats.star_rating + ' (' + a.stats.reviews_count + ')</span>'
           + '    <span>👥 ' + a.stats.total_users + '+</span>'
-          + '    <span>💬 ' + a.pricing.text_chat_credits + ' cr/msg · 🎤 ' + a.pricing.voice_chat_credits + ' cr</span>'
+          + (SDK.state.enforceEnduserCredits ? ('    <span>💬 ' + a.pricing.text_chat_credits + ' cr/msg · 🎤 ' + a.pricing.voice_chat_credits + ' cr</span>') : '')
           + '  </div>'
           + '</div>'
           + '<div class="ac-actions">'
@@ -540,9 +540,11 @@
       mr.ondataavailable = function (e) { if (e.data.size > 0) SDK.state.audioChunks.push(e.data); };
       mr.onstop = async function () {
         stream.getTracks().forEach(function (t) { t.stop(); });
-        var blob = new Blob(SDK.state.audioChunks, { type: "audio/webm" });
+        var mime = (mr.mimeType || "audio/webm").split(";")[0];
+        var ext = mime.indexOf("mp4") !== -1 ? "mp4" : "webm";
+        var blob = new Blob(SDK.state.audioChunks, { type: mime });
         var fd = new FormData();
-        fd.append("audio", blob, "voice.webm");
+        fd.append("audio", blob, "voice." + ext);
         fd.append("external_user_id", getOrCreateUserId());
         fd.append("astrologer_slug", SDK.state.selectedAstrologer.slug);
         fd.append("lang", SDK.config.lang);
@@ -595,12 +597,14 @@
     SDK.state.kundli = data.kundli;
     SDK.state.history = data.history || [];
     SDK.state.enduserCredits = data.enduser_credits || 0;
+    SDK.state.enforceEnduserCredits = !!data.enforce_enduser_credits;
 
     if (SDK.state.selectedAstrologer) {
       SDK.els.icon.textContent = SDK.state.selectedAstrologer.icon_url || "✨";
       SDK.els.name.textContent = SDK.state.selectedAstrologer.name;
       SDK.els.title.textContent = SDK.state.selectedAstrologer.title;
     }
+    SDK.els.creditsPill.style.display = SDK.state.enforceEnduserCredits ? "" : "none";
     SDK.els.creditsPill.textContent = SDK.state.enduserCredits + " cr";
     SDK.els.langBtn.textContent = SDK.config.lang.toUpperCase();
     renderKundliBanner();
@@ -634,6 +638,7 @@
     injectStyles();
     var res = await apiFetch("/v1/astrologers");
     SDK.state.brandName = res.brand_name || SDK.state.brandName;
+    SDK.state.enforceEnduserCredits = !!res.enforce_enduser_credits;
     SDK.state.astrologers = res.astrologers || [];
     if (res.theme_color) {
       SDK.config.themeColor = res.theme_color;

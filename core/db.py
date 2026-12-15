@@ -142,6 +142,7 @@ def init_db(db_path: Optional[str] = None) -> None:
                 cumulative_credits INTEGER NOT NULL DEFAULT 500,
                 credits_expires_at TEXT,
                 default_free_enduser_credits INTEGER NOT NULL DEFAULT 2,
+                enforce_enduser_credits INTEGER NOT NULL DEFAULT 0,
                 webhook_url TEXT DEFAULT '',
                 is_active INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
@@ -298,6 +299,8 @@ def init_db(db_path: Optional[str] = None) -> None:
         if "unified_api_key" not in existing_t_cols:
             conn.execute("ALTER TABLE tenants ADD COLUMN unified_api_key TEXT DEFAULT ''")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_tenants_unified_key ON tenants(unified_api_key)")
+        if "enforce_enduser_credits" not in existing_t_cols:
+            conn.execute("ALTER TABLE tenants ADD COLUMN enforce_enduser_credits INTEGER NOT NULL DEFAULT 0")
 
         # Seed dynamic consumption matrix if empty
         for action_key, label, desc, cost in DEFAULT_CONSUMPTION_MATRIX:

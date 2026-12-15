@@ -147,7 +147,7 @@ async def fetch_and_cache_kundli(
     }
 
     if provider == "astroallapi":
-        base = f"{ASTROALLAPI_BASE_URL}/api/v1"
+        base = f"{ASTROALLAPI_BASE_URL}/v1"
         headers = {"x-api-key": api_key}
         endpoints = {
             "planets": f"{base}/horoscope/planet-details",

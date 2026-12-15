@@ -333,3 +333,55 @@ def test_unified_api_key_serves_chat_and_rotates_cleanly(isolated_env, monkeypat
     # Old key no longer works; new key works immediately
     assert client.get("/v1/astrologers", headers={"x-api-key": "astro_key_partner"}).status_code == 401
     assert client.get("/v1/astrologers", headers={"x-api-key": new_k}).status_code == 200
+
+
+def test_voice_consultation_and_astroallapi_v1_kundli_prefix(isolated_env, monkeypatch):
+    client = isolated_env
+
+    # Notice: NO end-user topup needed when enforce_enduser_credits=0 (website/app handles end-user billing itself)
+    called_urls = []
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {"status": 200, "response": {"0": {"full_name": "Ascendant", "zodiac": "Aries"}, "rasi": "Taurus"}}
+
+    class FakeClient:
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): pass
+        async def get(self, url, **kwargs):
+            called_urls.append(url)
+            return FakeResp()
+
+    monkeypatch.setattr("core.kundli_client.make_external_async_client", lambda **kw: FakeClient())
+    k_res = client.post(
+        "/v1/kundli",
+        headers={"x-api-key": "astro_key_partner"},
+        json={"external_user_id": "u_voice", "dob": "15/08/1995", "tob": "10:30", "lat": 28.6139, "lon": 77.2090, "tz": 5.5},
+    )
+    assert k_res.status_code == 200
+    assert any(u.endswith("/v1/horoscope/planet-details") for u in called_urls)
+    assert not any("/api/v1/" in u for u in called_urls)
+
+    # Verify /v1/voice returns transcription, reply, audio_url, and deducts voice_chat credits (5 cr)
+    monkeypatch.setattr(
+        "routers.public_v1.process_voice_consultation",
+        AsyncMock(
+            return_value={
+                "transcription": "Meri shaadi kab hogi?",
+                "reply": "आपकी कुंडली के अनुसार आगामी कुछ महीनों में विवाह के शुभ योग बन रहे हैं।",
+                "lang": "hi",
+                "audio_file_id": None,
+            }
+        ),
+    )
+    v_res = client.post(
+        "/v1/voice",
+        headers={"x-api-key": "astro_key_partner"},
+        data={"external_user_id": "u_voice", "astrologer_slug": "maa-niyati", "lang": "hi"},
+        files={"audio": ("voice.webm", b"FAKEWEBM", "audio/webm")},
+    )
+    assert v_res.status_code == 200
+    vd = v_res.json()["response"]
+    assert vd["transcription"] == "Meri shaadi kab hogi?"
+    assert vd["platform_deducted"] == 5

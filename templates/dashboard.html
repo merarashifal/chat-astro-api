@@ -266,6 +266,10 @@
           <input type="number" x-model.number="tenant.default_free_enduser_credits" class="w-full px-3 py-2 rounded-lg bg-white border border-stone-300 text-stone-900 tabular" />
         </div>
       </div>
+      <label class="flex items-center gap-2 text-stone-700 pt-1">
+        <input type="checkbox" x-model="tenant.enforce_enduser_credits" class="accent-amber-700" />
+        <span>Enforce built-in end-user wallet quota inside Chat Studio (leave unchecked if your website/app handles its own user pricing)</span>
+      </label>
       <button @click="saveSettings()" class="px-5 py-2.5 rounded-lg bg-[#3730A3] hover:bg-[#312E81] font-semibold text-white transition">Save Configuration</button>
     </div>
 
@@ -441,7 +445,8 @@ function partnerStudio() {
           allowed_domains: this.tenant.allowed_domains,
           kundli_provider: this.tenant.kundli_provider,
           kundli_api_key: this.tenant.kundli_api_key,
-          default_free_enduser_credits: this.tenant.default_free_enduser_credits
+          default_free_enduser_credits: this.tenant.default_free_enduser_credits,
+          enforce_enduser_credits: !!this.tenant.enforce_enduser_credits
         })
       });
       const d = await res.json();

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}DPDP Privacy Notice &amp; Data Processing Policy — Chat.AstroAllAPI.com{% endblock %}
+{% block content %}
+<section class="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
+  <div>
+    <span class="text-xs font-bold uppercase tracking-wider text-[#3730A3]">DPDP Act 2023 &amp; Data Processing Addendum</span>
+    <h1 class="mt-2 text-3xl font-extrabold text-stone-900 tracking-tight">Privacy Notice &amp; Seeker Data Governance</h1>
+    <p class="mt-2 text-xs text-stone-500">Notice Version: 2026-12-v1 · Entity: MeraRashifal Technologies (chat.astroallapi.com)</p>
+  </div>
+
+  <div class="paper-card rounded-2xl p-6 sm:p-8 space-y-6 text-sm text-stone-700 leading-relaxed">
+    <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs space-y-1.5">
+      <div class="font-bold text-[#3730A3] uppercase tracking-wider">Dual-Role Compliance Under India DPDP Act 2023</div>
+      <p>For <strong>Partner Studio accounts</strong>, MeraRashifal Technologies is the <strong>Data Fiduciary</strong>. For <strong>end-user seekers</strong> conversing through partner websites, mobile apps, or WordPress widgets, the partner is the primary Data Fiduciary and MeraRashifal Technologies acts strictly as a <strong>Data Processor</strong> under Section 8.</p>
+    </div>
+
+    <div class="p-4 rounded-xl bg-[#FAF9F6] border border-stone-200 text-xs space-y-1.5">
+      <div class="font-bold text-stone-900">संक्षिप्त हिन्दी सूचना (DPDP अधिनियम 2023)</div>
+      <p class="text-stone-600">यह प्लेटफ़ॉर्म केवल पार्टनर वेबसाइट/ऐप के निर्देशानुसार उपयोगकर्ता की जन्म-तिथि/स्थान (<code class="font-mono">POST /v1/kundli</code>), संवाद इतिहास और Google Cloud वॉइस ऑडियो को प्रोसेस करता है। कोई भी डेटा तृतीय-पक्ष विज्ञापनदाताओं को नहीं बेचा जाता। पार्टनर <code class="font-mono">POST /v1/enduser/erase</code> या Partner Studio के माध्यम से किसी भी उपयोगकर्ता का डेटा स्थायी रूप से मिटा सकते हैं। शिकायत अधिकारी: <strong>Tushar Singhal (support@astroallapi.com)</strong>।</p>
+    </div>
+
+    <div>
+      <h2 class="text-base font-bold text-stone-900 mb-2">1. Seeker Personal Data Processed for Partners</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs">
+        <li><strong>Birth Chart Inputs (<code class="font-mono">/v1/kundli</code>):</strong> External user identifier, date/time/coordinates cached strictly in tenant-isolated <code class="font-mono">end_user_charts</code> via AstroAllAPI or VedicAstroAPI keys.</li>
+        <li><strong>Consultation History &amp; Voice Media:</strong> Text turns (<code class="font-mono">chat_sessions</code>, <code class="font-mono">chat_messages</code>) and synthesized Google Cloud Chirp 3 / Neural2 MP3 voice replies (<code class="font-mono">/v1/media/</code>).</li>
+        <li><strong>No External Model Training or Resale:</strong> Seeker transcripts and birth charts are never sold to third parties or reused across competing partner tenants.</li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="text-base font-bold text-stone-900 mb-2">2. Seeker Rights APIs &amp; Self-Service Erasure (Sections 11 &amp; 12)</h2>
+      <p class="text-xs text-stone-600 mb-2">Partners can fulfill Data Principal access and deletion requests programmatically from their backend using their <code class="font-mono">x-api-key</code> or directly inside Partner Studio:</p>
+      <ul class="list-disc pl-5 space-y-1 text-xs font-mono text-stone-800">
+        <li>GET /v1/enduser/export?external_user_id=USER_ID — Export cached chart, wallet &amp; chat transcript</li>
+        <li>POST /v1/enduser/erase — Permanently delete seeker chart, wallet, sessions, messages &amp; audio</li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="text-base font-bold text-stone-900 mb-2">3. Account Deletion, Cookies &amp; Age Eligibility</h2>
+      <p class="text-xs">Partner SSO uses the unified <code class="font-mono">HttpOnly</code> session cookie with zero ad trackers. Partners must be <strong>18+ years old</strong> and confirm appropriate seeker consent before embedding the SDK. To delete your entire AstroAllAPI + Chat account, visit <a href="https://astroallapi.com/accounts?tab=dpdp" class="text-[#3730A3] font-semibold underline">astroallapi.com/accounts?tab=dpdp</a>.</p>
+    </div>
+
+    <div class="p-4 rounded-xl bg-[#FAF9F6] border border-stone-200 text-xs space-y-1">
+      <div class="font-bold text-stone-900">4. Grievance Redressal Officer (Section 13)</div>
+      <div><strong>Grievance Officer:</strong> Tushar Singhal · <strong>Entity:</strong> MeraRashifal Technologies</div>
+      <div><strong>Email:</strong> <a href="mailto:support@astroallapi.com" class="text-[#3730A3] font-semibold underline">support@astroallapi.com</a> · <strong>Portal:</strong> <a href="https://astroallapi.com/privacy#grievance" class="text-[#3730A3] font-semibold underline">astroallapi.com/privacy#grievance</a></div>
+      <div class="text-stone-500">SLA: Acknowledgement within 48 hours; statutory resolution within 90 days.</div>
+    </div>
+  </div>
+</section>
+{% endblock %}

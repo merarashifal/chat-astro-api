@@ -294,12 +294,13 @@ REPLY: <65 to 80 word warm spoken reply>
 """
 
     b64_audio = base64.b64encode(audio_bytes).decode("ascii")
+    clean_mime = (mime_type or "audio/webm").split(";")[0].strip() or "audio/webm"
     payload = {
         "contents": [
             {
                 "role": "user",
                 "parts": [
-                    {"inlineData": {"mimeType": mime_type or "audio/webm", "data": b64_audio}},
+                    {"inlineData": {"mimeType": clean_mime, "data": b64_audio}},
                     {"text": prompt},
                 ],
             }
@@ -307,12 +308,23 @@ REPLY: <65 to 80 word warm spoken reply>
         "generationConfig": {"temperature": 0.25, "topP": 0.9, "maxOutputTokens": 260},
     }
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_DEFAULT_MODEL}:generateContent"
+    models = [GEMINI_DEFAULT_MODEL, "gemini-2.5-flash", "gemini-flash-lite-latest"]
+    seen = set()
+    ordered_models = [m for m in models if not (m in seen or seen.add(m))]
+
+    raw = ""
+    last_err = ""
     async with make_external_async_client(timeout=25.0) as client:
-        res = await client.post(url, params={"key": GEMINI_API_KEY}, json=payload)
-        if res.status_code != 200:
-            raise RuntimeError(f"Gemini voice error HTTP {res.status_code}: {res.text[:220]}")
-        raw = _extract_gemini_text(res.json())
+        for model in ordered_models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            res = await client.post(url, params={"key": GEMINI_API_KEY}, json=payload)
+            if res.status_code == 200:
+                raw = _extract_gemini_text(res.json())
+                if raw:
+                    break
+            last_err = f"HTTP {res.status_code}: {res.text[:220]}"
+    if not raw:
+        raise RuntimeError(f"Gemini voice error: {last_err}")
 
     trans_m = re.search(r"TRANSCRIPTION:\s*(.*?)(?:\n\s*REPLY:|$)", raw, flags=re.I | re.S)
     reply_m = re.search(r"REPLY:\s*(.*)", raw, flags=re.I | re.S)

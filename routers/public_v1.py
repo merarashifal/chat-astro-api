@@ -244,6 +244,17 @@ class EnduserTopupRequest(BaseModel):
     credits: int = Field(..., gt=0, le=100000)
 
 
+class EnduserEraseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    external_user_id: str = Field(..., min_length=1, max_length=128)
+
+
+def _should_bill_enduser(tenant: Dict[str, Any], flag: bool) -> bool:
+    """Only enforce end-user wallet credits when the tenant explicitly enables built-in seeker quota mode."""
+    return bool(tenant.get("enforce_enduser_credits")) and bool(flag)
+
+
 # ─── Public / Mobile / SDK Routes ─────────────────────────────────────────────
 
 @router.get("/astrologers")
@@ -262,6 +273,7 @@ def list_public_astrologers(
         "response": {
             "brand_name": tenant.get("brand_name") or "Astrology Consultation",
             "theme_color": tenant.get("theme_color") or "#6d28d9",
+            "enforce_enduser_credits": bool(tenant.get("enforce_enduser_credits")),
             "astrologers": [_serialize_astrologer(dict(r), base_url) for r in rows],
         },
     }
@@ -321,6 +333,7 @@ def init_consultation_session(
             "selected_astrologer": _serialize_astrologer(selected_row, base_url) if selected_row else None,
             "history": history,
             "enduser_credits": enduser_bal,
+            "enforce_enduser_credits": bool(tenant.get("enforce_enduser_credits")),
             "no_in_chat_switcher": True,
         },
     }
@@ -373,10 +386,11 @@ async def chat_turn(
     astro = _get_tenant_astrologer(tenant["id"], body.astrologer_slug)
     check_tenant_balance_sufficient(tenant["id"], "text_chat")
 
+    bill_eu = _should_bill_enduser(tenant, body.bill_enduser)
     enduser_bal = get_or_create_enduser_wallet(
         tenant["id"], body.external_user_id, allow_free_quota=bool(astro["allow_free_quota"])
     )
-    if body.bill_enduser and int(astro["enduser_chat_cost"]) > 0:
+    if bill_eu and int(astro["enduser_chat_cost"]) > 0:
         if enduser_bal < int(astro["enduser_chat_cost"]):
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
@@ -420,7 +434,7 @@ async def chat_turn(
         astrologer_slug=astro["slug"],
         external_user_id=body.external_user_id,
     )
-    if body.bill_enduser:
+    if bill_eu:
         enduser_bal = deduct_enduser_credits(
             tenant["id"],
             body.external_user_id,
@@ -458,10 +472,11 @@ async def chat_turn_stream(
     astro = _get_tenant_astrologer(tenant["id"], body.astrologer_slug)
     check_tenant_balance_sufficient(tenant["id"], "text_chat")
 
+    bill_eu = _should_bill_enduser(tenant, body.bill_enduser)
     enduser_bal = get_or_create_enduser_wallet(
         tenant["id"], body.external_user_id, allow_free_quota=bool(astro["allow_free_quota"])
     )
-    if body.bill_enduser and enduser_bal < int(astro["enduser_chat_cost"]):
+    if bill_eu and enduser_bal < int(astro["enduser_chat_cost"]):
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail={"status": 402, "code": "ENDUSER_INSUFFICIENT_CREDITS", "error": "Insufficient seeker credits."},
@@ -511,7 +526,7 @@ async def chat_turn_stream(
                     int(astro["enduser_chat_cost"]),
                     allow_free_quota=bool(astro["allow_free_quota"]),
                 )
-                if body.bill_enduser
+                if bill_eu
                 else enduser_bal
             )
             msg_meta = {"quick_chips": quick_chips, "cta_cards": cta_cards, "lang": final_lang}
@@ -544,10 +559,11 @@ async def elaborate_deep_dive(
     astro = _get_tenant_astrologer(tenant["id"], body.astrologer_slug)
     check_tenant_balance_sufficient(tenant["id"], "deep_dive")
 
+    bill_eu = _should_bill_enduser(tenant, body.bill_enduser)
     enduser_bal = get_or_create_enduser_wallet(
         tenant["id"], body.external_user_id, allow_free_quota=bool(astro["allow_free_quota"])
     )
-    if body.bill_enduser and enduser_bal < int(astro["enduser_elaborate_cost"]):
+    if bill_eu and enduser_bal < int(astro["enduser_elaborate_cost"]):
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail={
@@ -578,7 +594,7 @@ async def elaborate_deep_dive(
         astrologer_slug=astro["slug"],
         external_user_id=body.external_user_id,
     )
-    if body.bill_enduser:
+    if bill_eu:
         enduser_bal = deduct_enduser_credits(
             tenant["id"],
             body.external_user_id,
@@ -621,10 +637,11 @@ async def voice_consultation(
     astro = _get_tenant_astrologer(tenant["id"], astrologer_slug)
     check_tenant_balance_sufficient(tenant["id"], "voice_chat")
 
+    bill_eu = _should_bill_enduser(tenant, bill_enduser)
     enduser_bal = get_or_create_enduser_wallet(
         tenant["id"], external_user_id, allow_free_quota=bool(astro["allow_free_quota"])
     )
-    if bill_enduser and enduser_bal < int(astro["enduser_voice_cost"]):
+    if bill_eu and enduser_bal < int(astro["enduser_voice_cost"]):
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail={
@@ -655,7 +672,7 @@ async def voice_consultation(
         astrologer_slug=astro["slug"],
         external_user_id=external_user_id,
     )
-    if bill_enduser:
+    if bill_eu:
         enduser_bal = deduct_enduser_credits(
             tenant["id"],
             external_user_id,
@@ -718,10 +735,11 @@ async def tts_read_aloud(
     if not clean_text:
         raise HTTPException(status_code=400, detail={"status": 400, "error": "No readable text provided."})
 
+    bill_eu = _should_bill_enduser(tenant, body.bill_enduser)
     enduser_bal = get_or_create_enduser_wallet(
         tenant["id"], body.external_user_id, allow_free_quota=bool(astro["allow_free_quota"])
     )
-    if body.bill_enduser and enduser_bal < int(astro["enduser_tts_cost"]):
+    if bill_eu and enduser_bal < int(astro["enduser_tts_cost"]):
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             detail={"status": 402, "code": "ENDUSER_INSUFFICIENT_CREDITS", "error": "Insufficient seeker credits for voice playback."},
@@ -746,7 +764,7 @@ async def tts_read_aloud(
         astrologer_slug=astro["slug"],
         external_user_id=body.external_user_id,
     )
-    if body.bill_enduser:
+    if bill_eu:
         enduser_bal = deduct_enduser_credits(
             tenant["id"],
             body.external_user_id,
@@ -801,6 +819,117 @@ def reset_chat_history(
             conn.execute("DELETE FROM chat_messages WHERE session_id=?", (row["id"],))
             conn.commit()
     return {"status": 200, "response": {"cleared": True, "astrologer_slug": body.astrologer_slug}}
+
+
+def _require_backend_auth(request: Request, action_label: str) -> None:
+    auth_mode = getattr(request.state, "auth_mode", "")
+    is_browser = bool(request.headers.get("origin"))
+    if auth_mode != "secret" and not (auth_mode == "unified" and not is_browser):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"status": 403, "error": f"{action_label} must be called server-to-server using your Unified or Secret API key."},
+        )
+
+
+def purge_enduser_dpdp_data(tenant_id: str, external_user_id: str) -> Dict[str, Any]:
+    uid = (external_user_id or "").strip()
+    if not uid:
+        raise HTTPException(status_code=400, detail={"status": 400, "error": "external_user_id is required."})
+    audio_files_removed = 0
+    with get_conn() as conn:
+        sessions = conn.execute(
+            "SELECT id FROM chat_sessions WHERE tenant_id=? AND external_user_id=?",
+            (tenant_id, uid),
+        ).fetchall()
+        sids = [r["id"] for r in sessions]
+        msg_deleted = 0
+        if sids:
+            q_marks = ",".join("?" for _ in sids)
+            msgs = conn.execute(
+                f"SELECT meta_json FROM chat_messages WHERE session_id IN ({q_marks})",
+                sids,
+            ).fetchall()
+            for m in msgs:
+                try:
+                    meta = json.loads(m["meta_json"] or "{}")
+                    aurl = meta.get("audio_url") or ""
+                    fname = aurl.rsplit("/", 1)[-1]
+                    if fname and re.fullmatch(r"[A-Za-z0-9._-]+\.mp3", fname):
+                        p = (MEDIA_DIR / fname).resolve()
+                        if p.exists() and p.parent == MEDIA_DIR.resolve():
+                            p.unlink(missing_ok=True)
+                            audio_files_removed += 1
+                except Exception:
+                    pass
+            cur_m = conn.execute(f"DELETE FROM chat_messages WHERE session_id IN ({q_marks})", sids)
+            msg_deleted = cur_m.rowcount or 0
+        cur_s = conn.execute("DELETE FROM chat_sessions WHERE tenant_id=? AND external_user_id=?", (tenant_id, uid))
+        cur_c = conn.execute("DELETE FROM end_user_charts WHERE tenant_id=? AND external_user_id=?", (tenant_id, uid))
+        cur_w = conn.execute("DELETE FROM end_user_wallets WHERE tenant_id=? AND external_user_id=?", (tenant_id, uid))
+        conn.commit()
+    return {
+        "erased": True,
+        "external_user_id": uid,
+        "sessions_deleted": cur_s.rowcount or 0,
+        "messages_deleted": msg_deleted,
+        "charts_deleted": cur_c.rowcount or 0,
+        "wallets_deleted": cur_w.rowcount or 0,
+        "audio_files_removed": audio_files_removed,
+    }
+
+
+@router.get("/enduser/export")
+def dpdp_export_enduser_data(
+    request: Request,
+    external_user_id: str = Query(..., min_length=1, max_length=128),
+    tenant: Dict[str, Any] = Depends(_auth_tenant),
+):
+    _require_backend_auth(request, "Seeker DPDP export")
+    uid = external_user_id.strip()
+    with get_conn() as conn:
+        chart_row = conn.execute(
+            "SELECT external_user_id, dob, tob, lat, lon, tz, place, provider, updated_at FROM end_user_charts WHERE tenant_id=? AND external_user_id=?",
+            (tenant["id"], uid),
+        ).fetchone()
+        wallet_row = conn.execute(
+            "SELECT credits, free_quota_granted, updated_at FROM end_user_wallets WHERE tenant_id=? AND external_user_id=?",
+            (tenant["id"], uid),
+        ).fetchone()
+        sessions = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, astrologer_slug, lang, created_at, updated_at FROM chat_sessions WHERE tenant_id=? AND external_user_id=?",
+                (tenant["id"], uid),
+            ).fetchall()
+        ]
+        for s in sessions:
+            s["messages"] = [
+                dict(m)
+                for m in conn.execute(
+                    "SELECT role, content, created_at FROM chat_messages WHERE session_id=? ORDER BY id ASC",
+                    (s["id"],),
+                ).fetchall()
+            ]
+    return {
+        "status": 200,
+        "response": {
+            "dpdp_section": "DPDP Act 2023 Section 11 Processor Export",
+            "external_user_id": uid,
+            "chart_summary": dict(chart_row) if chart_row else None,
+            "wallet": dict(wallet_row) if wallet_row else None,
+            "sessions": sessions,
+        },
+    }
+
+
+@router.post("/enduser/erase")
+def dpdp_erase_enduser_data(
+    request: Request,
+    body: EnduserEraseRequest,
+    tenant: Dict[str, Any] = Depends(_auth_tenant),
+):
+    _require_backend_auth(request, "Seeker DPDP erasure")
+    return {"status": 200, "response": purge_enduser_dpdp_data(tenant["id"], body.external_user_id)}
 
 
 @router.get("/media/{file_id}")

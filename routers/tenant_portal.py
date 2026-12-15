@@ -53,6 +53,7 @@ class TenantSettingsUpdate(BaseModel):
     kundli_provider: Literal["astroallapi", "vedicastroapi"] = "astroallapi"
     kundli_api_key: str = ""
     default_free_enduser_credits: int = Field(2, ge=0, le=500)
+    enforce_enduser_credits: bool = False
 
 
 class AstrologerUpsertRequest(BaseModel):
@@ -287,7 +288,7 @@ async def update_tenant_settings(
             UPDATE tenants
             SET company_name=?, brand_name=?, theme_color=?, allowed_domains=?,
                 kundli_provider=?, kundli_api_key=?, default_free_enduser_credits=?,
-                updated_at=datetime('now')
+                enforce_enduser_credits=?, updated_at=datetime('now')
             WHERE id=?
             """,
             (
@@ -298,6 +299,7 @@ async def update_tenant_settings(
                 provider,
                 body.kundli_api_key.strip(),
                 int(body.default_free_enduser_credits),
+                1 if body.enforce_enduser_credits else 0,
                 tenant["id"],
             ),
         )

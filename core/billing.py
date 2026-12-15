@@ -435,25 +435,38 @@ def adjust_enduser_wallet(tenant_id: str, external_user_id: str, delta: int) -> 
 
 
 def deduct_enduser_credits(tenant_id: str, external_user_id: str, amount: int, allow_free_quota: bool = True) -> int:
-    bal = get_or_create_enduser_wallet(tenant_id, external_user_id, allow_free_quota=allow_free_quota)
     cost = max(0, int(amount))
-    if bal < cost:
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail={
-                "status": 402,
-                "code": "ENDUSER_INSUFFICIENT_CREDITS",
-                "error": f"Insufficient seeker credits ({bal} left, {cost} required).",
-                "enduser_credits": bal,
-                "required_credits": cost,
-            },
-        )
-    new_bal = bal - cost
+    get_or_create_enduser_wallet(tenant_id, external_user_id, allow_free_quota=allow_free_quota)
     now_iso = datetime.now().isoformat()
     with get_conn() as conn:
-        conn.execute(
-            "UPDATE end_user_wallets SET credits=?, updated_at=? WHERE tenant_id=? AND external_user_id=?",
-            (new_bal, now_iso, tenant_id, external_user_id),
-        )
+        if cost > 0:
+            cur = conn.execute(
+                """
+                UPDATE end_user_wallets
+                SET credits = credits - ?, updated_at = ?
+                WHERE tenant_id = ? AND external_user_id = ? AND credits >= ?
+                """,
+                (cost, now_iso, tenant_id, external_user_id, cost),
+            )
+            if cur.rowcount == 0:
+                row = conn.execute(
+                    "SELECT credits FROM end_user_wallets WHERE tenant_id=? AND external_user_id=?",
+                    (tenant_id, external_user_id),
+                ).fetchone()
+                bal = int(row["credits"]) if row else 0
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail={
+                        "status": 402,
+                        "code": "ENDUSER_INSUFFICIENT_CREDITS",
+                        "error": f"Insufficient seeker credits ({bal} left, {cost} required).",
+                        "enduser_credits": bal,
+                        "required_credits": cost,
+                    },
+                )
+        row = conn.execute(
+            "SELECT credits FROM end_user_wallets WHERE tenant_id=? AND external_user_id=?",
+            (tenant_id, external_user_id),
+        ).fetchone()
         conn.commit()
-    return new_bal
+        return int(row["credits"]) if row else 0
