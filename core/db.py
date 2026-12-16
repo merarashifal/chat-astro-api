@@ -8,11 +8,11 @@ from typing import Any, Dict, List, Optional
 from core.config import ALLOWED_KUNDLI_PROVIDERS, DB_PATH
 
 DEFAULT_CONSUMPTION_MATRIX = [
-    ("text_chat", "Standard Text Chat Reply", "Per AI astrologer text reply or quick-chip follow-up", 1),
-    ("voice_chat", "Voice Consultation Turn", "Spoken audio question + AI response + 30s HD voice MP3 reply", 5),
-    ("deep_dive", "Detailed Deep-Dive Report", "Expanded planetary, Dasha timing, and Dosha deep-dive answer", 3),
-    ("tts_read", "On-Demand Listen (TTS)", "Read any existing text reply aloud via multi-language HD voice MP3", 2),
-    ("chart_fetch", "Initial Kundli Sync", "First-time birth chart normalization & caching for a seeker", 1),
+    ("text_chat", "Chat Text (Short AI)", "Per AI astrologer text reply or quick-chip follow-up (50% cap on mixed plans, 100% on Chat Top-Up)", 5),
+    ("voice_chat", "Chat Full TTS (Voice-to-Voice)", "Spoken audio question + AI response + HD voice MP3 reply (12% combined TTS cap on mixed plans, 100% Uncapped on Chat Top-Up)", 70),
+    ("deep_dive", "Chat Detail (Deep Analysis)", "Expanded planetary, Dasha timing, and Dosha deep-dive answer (50% cap on mixed plans, 100% on Chat Top-Up)", 20),
+    ("tts_read", "Chat Read TTS (Read Aloud)", "Read any existing text reply aloud via HD voice MP3 (12% combined TTS cap on mixed plans, 100% Uncapped on Chat Top-Up)", 50),
+    ("chart_fetch", "All Other API (Kundli Sync)", "Birth chart normalization & caching for a seeker", 2),
 ]
 
 DEFAULT_PACKS = [
@@ -329,6 +329,28 @@ def init_db(db_path: Optional[str] = None) -> None:
             "INSERT OR IGNORE INTO platform_settings (key, value, updated_at) VALUES (?, ?, ?)",
             ("default_tenant_sandbox_credits", "500", now),
         )
+        # One-time migration of consumption_matrix to exact Sheet 1 credit rates (5, 70, 20, 50, 2)
+        seeded_v2 = conn.execute("SELECT value FROM platform_settings WHERE key='sheet_matrix_v2_seeded'").fetchone()
+        if not seeded_v2 or seeded_v2["value"] != "1":
+            for action_key, label, desc, cost in DEFAULT_CONSUMPTION_MATRIX:
+                conn.execute(
+                    """
+                    INSERT INTO consumption_matrix (action_key, label, description, credits_cost, updated_at, updated_by)
+                    VALUES (?, ?, ?, ?, ?, 'sheet_v2_seed')
+                    ON CONFLICT(action_key) DO UPDATE SET
+                        label=excluded.label,
+                        description=excluded.description,
+                        credits_cost=excluded.credits_cost,
+                        updated_at=excluded.updated_at,
+                        updated_by=excluded.updated_by
+                    """,
+                    (action_key, label, desc, cost, now),
+                )
+            conn.execute(
+                "INSERT INTO platform_settings (key, value, updated_at) VALUES ('sheet_matrix_v2_seeded', '1', ?) ON CONFLICT(key) DO UPDATE SET value='1', updated_at=excluded.updated_at",
+                (now,),
+            )
+
         conn.commit()
 
 

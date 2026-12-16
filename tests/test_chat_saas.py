@@ -190,7 +190,7 @@ def test_dynamic_matrix_packs_and_cumulative_deductions(isolated_env, monkeypatc
     monkeypatch.setattr("routers.public_v1.is_tts_configured", lambda: True)
     monkeypatch.setattr("routers.public_v1.synthesize_mp3", AsyncMock(return_value=b"ID3MOCKMP3BYTES"))
 
-    # 1. Default matrix rate for text_chat = 1
+    # 1. Default matrix rate for text_chat = 5 (Sheet 1 Matrix)
     r1 = client.post(
         "/v1/chat",
         headers={"x-api-key": pk},
@@ -198,8 +198,8 @@ def test_dynamic_matrix_packs_and_cumulative_deductions(isolated_env, monkeypatc
     )
     assert r1.status_code == 200
     d1 = r1.json()["response"]
-    assert d1["platform_deducted"] == 1
-    assert d1["tenant_cumulative_credits"] == 499
+    assert d1["platform_deducted"] == 5
+    assert d1["tenant_cumulative_credits"] == 495
     assert "https://partner.com/dasha-report" in d1["reply"]
     assert len(d1["cta_cards"]) == 1
 
@@ -217,7 +217,7 @@ def test_dynamic_matrix_packs_and_cumulative_deductions(isolated_env, monkeypatc
     )
     assert upd.status_code == 200
 
-    # 3. Chat now deducts 4 cumulative credits from same wallet (499 -> 495)
+    # 3. Chat now deducts 4 cumulative credits from same wallet (495 -> 491)
     r2 = client.post(
         "/v1/chat",
         headers={"x-api-key": pk},
@@ -225,9 +225,9 @@ def test_dynamic_matrix_packs_and_cumulative_deductions(isolated_env, monkeypatc
     )
     assert r2.status_code == 200
     assert r2.json()["response"]["platform_deducted"] == 4
-    assert r2.json()["response"]["tenant_cumulative_credits"] == 495
+    assert r2.json()["response"]["tenant_cumulative_credits"] == 491
 
-    # 4. Deep dive deducts 7 cumulative credits (495 -> 488)
+    # 4. Deep dive deducts 7 cumulative credits (491 -> 484)
     r3 = client.post(
         "/v1/elaborate",
         headers={"x-api-key": pk},
@@ -235,9 +235,9 @@ def test_dynamic_matrix_packs_and_cumulative_deductions(isolated_env, monkeypatc
     )
     assert r3.status_code == 200
     assert r3.json()["response"]["platform_deducted"] == 7
-    assert r3.json()["response"]["tenant_cumulative_credits"] == 488
+    assert r3.json()["response"]["tenant_cumulative_credits"] == 484
 
-    # 5. On-demand TTS listen deducts 3 cumulative credits (488 -> 485)
+    # 5. On-demand TTS listen deducts 3 cumulative credits (484 -> 481)
     r4 = client.post(
         "/v1/tts-read",
         headers={"x-api-key": pk},
@@ -250,7 +250,7 @@ def test_dynamic_matrix_packs_and_cumulative_deductions(isolated_env, monkeypatc
     )
     assert r4.status_code == 200
     assert r4.json()["response"]["platform_deducted"] == 3
-    assert r4.json()["response"]["tenant_cumulative_credits"] == 485
+    assert r4.json()["response"]["tenant_cumulative_credits"] == 481
     assert r4.json()["response"]["audio_url"].endswith(".mp3")
 
     # 6. Histories are isolated per astrologer while init enforces no_in_chat_switcher
@@ -273,7 +273,7 @@ def test_dynamic_matrix_packs_and_cumulative_deductions(isolated_env, monkeypatc
         json={"pack_id": "pack_custom_test"},
     )
     assert buy_res.status_code == 200
-    assert buy_res.json()["response"]["cumulative_credits"] == 485 + 1200
+    assert buy_res.json()["response"]["cumulative_credits"] == 481 + 1200
 
 
 def test_public_assets_and_wp_zip_served(isolated_env):
@@ -363,7 +363,7 @@ def test_voice_consultation_and_astroallapi_v1_kundli_prefix(isolated_env, monke
     assert any(u.endswith("/v1/horoscope/planet-details") for u in called_urls)
     assert not any("/api/v1/" in u for u in called_urls)
 
-    # Verify /v1/voice returns transcription, reply, audio_url, and deducts voice_chat credits (5 cr)
+    # Verify /v1/voice returns transcription, reply, audio_url, and deducts voice_chat credits (70 cr per Sheet 1 Matrix)
     monkeypatch.setattr(
         "routers.public_v1.process_voice_consultation",
         AsyncMock(
@@ -384,4 +384,4 @@ def test_voice_consultation_and_astroallapi_v1_kundli_prefix(isolated_env, monke
     assert v_res.status_code == 200
     vd = v_res.json()["response"]
     assert vd["transcription"] == "Meri shaadi kab hogi?"
-    assert vd["platform_deducted"] == 5
+    assert vd["platform_deducted"] == 70

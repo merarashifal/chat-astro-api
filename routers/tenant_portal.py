@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from core.billing import (
     get_consumption_matrix,
+    get_unified_wallet_info_for_tenant,
     list_packs,
     list_unified_catalog_packs,
     purchase_pack_for_tenant,
@@ -149,8 +150,15 @@ def _get_portal_payload(tenant: Dict[str, Any], base_url: str) -> Dict[str, Any]
         ]
 
     astro_web_base = ASTROALLAPI_BASE_URL if APP_ENV == "development" else ASTROALLAPI_PUBLIC_URL
+    uw = get_unified_wallet_info_for_tenant(tenant)
+    if uw:
+        tenant_view = dict(tenant)
+        tenant_view["cumulative_credits"] = uw["chat_spendable"]
+        tenant_view["unified_wallet"] = uw
+    else:
+        tenant_view = tenant
     return {
-        "tenant": tenant,
+        "tenant": tenant_view,
         "unified_api_key": tenant.get("unified_api_key") or tenant["public_key"],
         "is_super_admin": is_super_admin(tenant),
         "astrologers": astros,
