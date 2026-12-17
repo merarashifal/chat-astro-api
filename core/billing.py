@@ -389,6 +389,12 @@ def list_unified_catalog_packs(include_api_only: bool = False) -> List[Dict[str,
                         for r in rows:
                             sc = (r["product_scope"] or "combined").lower()
                             total_cr = int(r["credits"] or 0) or int(r["chat_credits"] or 0)
+                            q_txt = int(r["quota_chat_text_credits"] or 0) if "quota_chat_text_credits" in cols else 0
+                            q_voice = int(r["quota_chat_voice_credits"] or 0) if "quota_chat_voice_credits" in cols else 0
+                            if q_txt == 0 and total_cr > 0:
+                                q_txt = total_cr if sc in ("chat_only", "chat") else (int(round(total_cr * 0.5)) if sc in ("combined", "all_in_one") else 0)
+                            if q_voice == 0 and total_cr > 0:
+                                q_voice = total_cr if sc in ("chat_only", "chat") else (int(round(total_cr * 0.12)) if sc in ("combined", "all_in_one") else 0)
                             out.append(
                                 {
                                     "id": r["id"],
@@ -397,6 +403,8 @@ def list_unified_catalog_packs(include_api_only: bool = False) -> List[Dict[str,
                                     "product_scope": sc,
                                     "api_credits": total_cr if sc not in ("chat_only", "chat") else 0,
                                     "chat_credits": total_cr if sc in ("combined", "chat_only", "chat") else int(r["chat_credits"] or 0),
+                                    "quota_chat_text_credits": q_txt,
+                                    "quota_chat_voice_credits": q_voice,
                                     "credits": total_cr,
                                     "price_inr": float(r["price_inr"] or 0.0),
                                     "price_usd": round(float(r["price_inr"] or 0.0) / 100.0, 2),

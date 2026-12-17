@@ -185,6 +185,11 @@
               {{ "{:,}".format(p.credits) }} Unified cr
             {% endif %}
           </div>
+          {% if (p.quota_chat_text_credits or 0) > 0 or (p.quota_chat_voice_credits or 0) > 0 %}
+          <div class="text-[11px] font-mono text-stone-600 mt-1 tabular">
+            Text: <strong>{{ "{:,}".format(p.quota_chat_text_credits or 0) }} cr</strong> · Voice TTS: <strong class="text-emerald-700">{{ "{:,}".format(p.quota_chat_voice_credits or 0) }} cr</strong>
+          </div>
+          {% endif %}
           <div class="text-xs text-stone-500 mt-1 tabular">₹{{ "{:,.0f}".format(p.price_inr) }} · {{ (p.validity_days ~ 'd validity') if p.validity_days else 'No Validity · Rollover Safe' }}</div>
         </div>
         {% if p.unified_checkout %}
