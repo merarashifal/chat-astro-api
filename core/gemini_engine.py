@@ -319,7 +319,7 @@ async def generate_chat_reply(
         },
     }
 
-    models = [GEMINI_DEFAULT_MODEL, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]
+    models = [GEMINI_DEFAULT_MODEL, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]
     seen = set()
     ordered_models = [m for m in models if m and not (m in seen or seen.add(m))]
 
@@ -470,7 +470,7 @@ REPLY: <65 to 80 word warm spoken reply>
         "generationConfig": {"temperature": 0.25, "topP": 0.9, "maxOutputTokens": 260},
     }
 
-    models = [GEMINI_DEFAULT_MODEL, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"]
+    models = [GEMINI_DEFAULT_MODEL, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"]
     seen = set()
     ordered_models = [m for m in models if m and not (m in seen or seen.add(m))]
 
