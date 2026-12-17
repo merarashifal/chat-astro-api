@@ -97,6 +97,53 @@ def _unified_settings_map(uconn: sqlite3.Connection) -> Dict[str, float]:
 
 
 def _settle_expired_cycle_if_needed(uconn: sqlite3.Connection, urow: sqlite3.Row, settings: Dict[str, float]) -> sqlite3.Row:
+    rk = urow.keys()
+    now_iso = datetime.now().isoformat()
+
+    # 1) Strict 30-day Free Plan expiration (ZERO rollover in any case)
+    f_exp = (urow["free_plan_expires_at"] or "").strip() if "free_plan_expires_at" in rk else ""
+    f_set = (urow["free_settled_exp"] or "").strip() if "free_settled_exp" in rk else ""
+    if f_exp and f_set != f_exp:
+        try:
+            f_dt = datetime.strptime(f_exp, "%Y-%m-%d").replace(hour=23, minute=59, second=59) if len(f_exp) == 10 else datetime.fromisoformat(f_exp.replace("Z", "+00:00")).replace(tzinfo=None)
+        except Exception:
+            f_dt = None
+        if f_dt and f_dt < datetime.now():
+            w_free = max(0.0, float(urow["wallet_free"] or 0.0)) if "wallet_free" in rk else 0.0
+            w_roll = max(0.0, float(urow["wallet_rollover"] or 0.0))
+            w_cyc = max(0.0, float(urow["wallet_cycle"] or 0.0))
+            w_aio = max(0.0, float(urow["wallet_aio"] or 0.0))
+            w_api = max(0.0, float(urow["wallet_api_only"] or 0.0))
+            w_pdf = max(0.0, float(urow["wallet_pdf_only"] or 0.0))
+            w_chat = max(0.0, float(urow["wallet_chat_only"] or 0.0))
+            new_gen = round(w_roll + w_cyc + w_aio, 2)
+            new_bal = round(new_gen + w_api + w_pdf + w_chat, 2)
+            if new_gen <= 0.01:
+                uconn.execute(
+                    """
+                    UPDATE users
+                    SET wallet_free=0.0, free_settled_exp=?, credit_balance=?,
+                        cap_budget_base=0.0, cap_used_api=0.0, cap_used_pdf=0.0,
+                        cap_used_chat_text=0.0, cap_used_chat_detail=0.0, cap_used_chat_tts=0.0
+                    WHERE id=?
+                    """,
+                    (f_exp, new_bal, urow["id"]),
+                )
+            else:
+                uconn.execute(
+                    "UPDATE users SET wallet_free=0.0, free_settled_exp=?, credit_balance=?, cap_budget_base=? WHERE id=?",
+                    (f_exp, new_bal, new_gen, urow["id"]),
+                )
+            if w_free > 0:
+                uconn.execute(
+                    """
+                    INSERT INTO ledger_entries (user_id, entry_type, category, amount, balance_after, description, reference_id, created_at)
+                    VALUES (?, 'CYCLE_SETTLE', 'FREE_EXPIRED', ?, ?, ?, ?, ?)
+                    """,
+                    (urow["id"], -w_free, new_bal, f"Free Plan expired ({f_exp}): {int(w_free):,} unused credits expired (0 rollover).", f"FREE-{f_exp}", now_iso),
+                )
+            urow = uconn.execute("SELECT * FROM users WHERE id=?", (urow["id"],)).fetchone()
+
     exp_str = (urow["plan_expires_at"] or "").strip()
     if not exp_str or (urow["cycle_settled_exp"] or "").strip() == exp_str:
         return urow
@@ -112,6 +159,7 @@ def _settle_expired_cycle_if_needed(uconn: sqlite3.Connection, urow: sqlite3.Row
 
     roll_pct = max(0.0, min(100.0, float(settings.get("rollover_balance_pct", 50.0))))
     keep_safe = bool(int(settings.get("pause_keeps_rollover_safe", 1)))
+    w_free = max(0.0, float(urow["wallet_free"] or 0.0)) if "wallet_free" in rk else 0.0
     w_roll = max(0.0, float(urow["wallet_rollover"] or 0.0))
     w_cyc = max(0.0, float(urow["wallet_cycle"] or 0.0))
     w_aio = max(0.0, float(urow["wallet_aio"] or 0.0))
@@ -119,12 +167,13 @@ def _settle_expired_cycle_if_needed(uconn: sqlite3.Connection, urow: sqlite3.Row
     w_pdf = max(0.0, float(urow["wallet_pdf_only"] or 0.0))
     w_chat = max(0.0, float(urow["wallet_chat_only"] or 0.0))
     curr_vault = max(0.0, float(urow["rollover_vault"] or 0.0))
+    is_free_plan = (urow["plan_id"] or "free").strip().lower() == "free"
 
     cycle_unspent = round(w_roll + w_cyc, 2)
-    earned_vault = round(cycle_unspent * (roll_pct / 100.0), 0) if (keep_safe and cycle_unspent > 0) else 0.0
+    earned_vault = 0.0 if is_free_plan else (round(cycle_unspent * (roll_pct / 100.0), 0) if (keep_safe and cycle_unspent > 0) else 0.0)
     expired_amt = round(max(0.0, cycle_unspent - earned_vault), 2)
     new_vault = round(curr_vault + earned_vault, 2)
-    new_spendable = round(w_aio + w_api + w_pdf + w_chat, 2)
+    new_spendable = round(w_free + w_aio + w_api + w_pdf + w_chat, 2)
 
     uconn.execute(
         """
@@ -134,21 +183,22 @@ def _settle_expired_cycle_if_needed(uconn: sqlite3.Connection, urow: sqlite3.Row
             cap_used_chat_text=0.0, cap_used_chat_detail=0.0, cap_used_chat_tts=0.0, cycle_settled_exp=?
         WHERE id=?
         """,
-        (new_vault, new_spendable, w_aio, exp_str, urow["id"]),
+        (new_vault, new_spendable, round(w_free + w_aio, 2), exp_str, urow["id"]),
     )
     if cycle_unspent > 0:
         uconn.execute(
             """
             INSERT INTO ledger_entries (user_id, entry_type, category, amount, balance_after, description, reference_id, created_at)
-            VALUES (?, 'CYCLE_SETTLE', 'ROLLOVER_VAULT', ?, ?, ?, ?, ?)
+            VALUES (?, 'CYCLE_SETTLE', ?, ?, ?, ?, ?, ?)
             """,
             (
                 urow["id"],
+                "FREE_EXPIRED" if is_free_plan else "ROLLOVER_VAULT",
                 -expired_amt,
                 new_spendable,
-                f"Cycle expired ({exp_str}): {int(earned_vault):,} credits parked safely in Rollover Vault; {int(expired_amt):,} non-rollover closed.",
+                f"Free cycle expired ({exp_str}): 0 rollover." if is_free_plan else f"Cycle expired ({exp_str}): {int(earned_vault):,} credits parked safely in Rollover Vault; {int(expired_amt):,} non-rollover closed.",
                 f"CYC-{exp_str}",
-                datetime.now().isoformat(),
+                now_iso,
             ),
         )
     return uconn.execute("SELECT * FROM users WHERE id=?", (urow["id"],)).fetchone()
@@ -158,6 +208,7 @@ def _eval_unified_deduction(urow: sqlite3.Row, action_key: str, cost: int, setti
     skey = ACTION_TO_UNIFIED_KEY.get(action_key, "chat_text")
     cap_col, cap_pct_key, scoped_col, cap_label, def_cap_pct = UNIFIED_CAP_META[skey]
 
+    w_free = max(0.0, float(urow["wallet_free"] or 0.0)) if "wallet_free" in urow.keys() else 0.0
     w_roll = max(0.0, float(urow["wallet_rollover"] or 0.0))
     w_cyc = max(0.0, float(urow["wallet_cycle"] or 0.0))
     w_aio = max(0.0, float(urow["wallet_aio"] or 0.0))
@@ -165,7 +216,7 @@ def _eval_unified_deduction(urow: sqlite3.Row, action_key: str, cost: int, setti
         w_aio = max(0.0, float(urow["credit_balance"] or 0.0))
     w_scoped = max(0.0, float(urow[scoped_col] or 0.0))
 
-    general_avail = w_roll + w_cyc + w_aio
+    general_avail = w_free + w_roll + w_cyc + w_aio
     cap_pct = float(settings.get(cap_pct_key, def_cap_pct))
     cap_base = max(float(urow["cap_budget_base"] or 0.0), general_avail)
     cap_used = max(0.0, float(urow[cap_col] or 0.0))
@@ -177,7 +228,7 @@ def _eval_unified_deduction(urow: sqlite3.Row, action_key: str, cost: int, setti
 
     if cost > 0 and total_usable + 1e-6 < cost:
         total_wallet = round(
-            w_roll + w_cyc + w_aio + float(urow["wallet_api_only"] or 0.0) + float(urow["wallet_pdf_only"] or 0.0) + float(urow["wallet_chat_only"] or 0.0),
+            w_free + w_roll + w_cyc + w_aio + float(urow["wallet_api_only"] or 0.0) + float(urow["wallet_pdf_only"] or 0.0) + float(urow["wallet_chat_only"] or 0.0),
             2,
         )
         if general_avail >= cost and cap_headroom < cost:
@@ -206,6 +257,8 @@ def _eval_unified_deduction(urow: sqlite3.Row, action_key: str, cost: int, setti
     scoped_take = min(rem, w_scoped)
 
     g_rem = gen_take
+    t_free = min(g_rem, w_free)
+    g_rem -= t_free
     t_roll = min(g_rem, w_roll)
     g_rem -= t_roll
     t_cyc = min(g_rem, w_cyc)
@@ -217,6 +270,7 @@ def _eval_unified_deduction(urow: sqlite3.Row, action_key: str, cost: int, setti
         "allowed": True,
         "cap_col": cap_col,
         "scoped_col": scoped_col,
+        "take_free": round(t_free, 2),
         "take_rollover": round(t_roll, 2),
         "take_cycle": round(t_cyc, 2),
         "take_aio": round(t_aio, 2),
@@ -227,11 +281,12 @@ def _eval_unified_deduction(urow: sqlite3.Row, action_key: str, cost: int, setti
 
 
 def _unified_chat_spendable_from_row(urow: sqlite3.Row, settings: Dict[str, float]) -> int:
+    w_free = max(0.0, float(urow["wallet_free"] or 0.0)) if "wallet_free" in urow.keys() else 0.0
     w_roll = max(0.0, float(urow["wallet_rollover"] or 0.0))
     w_cyc = max(0.0, float(urow["wallet_cycle"] or 0.0))
     w_aio = max(0.0, float(urow["wallet_aio"] or 0.0))
     w_chat = max(0.0, float(urow["wallet_chat_only"] or 0.0))
-    gen = w_roll + w_cyc + w_aio
+    gen = w_free + w_roll + w_cyc + w_aio
     cap_base = max(float(urow["cap_budget_base"] or 0.0), gen)
     txt_rem = max(0.0, cap_base * (float(settings.get("cap_pct_chat_text", 50.0)) / 100.0) - float(urow["cap_used_chat_text"] or 0.0))
     det_rem = max(0.0, cap_base * (float(settings.get("cap_pct_chat_detail", 50.0)) / 100.0) - float(urow["cap_used_chat_detail"] or 0.0))
@@ -585,6 +640,8 @@ def deduct_platform_credits(
                         detail={"status": 402, "code": ev["code"], "error": ev["error"]},
                     )
                 if cost > 0:
+                    w_free_cur = max(0.0, float(urow["wallet_free"] or 0.0)) if "wallet_free" in urow.keys() else 0.0
+                    new_free = max(0.0, round(w_free_cur - float(ev.get("take_free") or 0.0), 2))
                     new_roll = max(0.0, round(float(urow["wallet_rollover"] or 0.0) - ev["take_rollover"], 2))
                     new_cyc = max(0.0, round(float(urow["wallet_cycle"] or 0.0) - ev["take_cycle"], 2))
                     new_aio = max(0.0, round((float(urow["wallet_aio"] or 0.0) if int(urow["wallet_migrated"] or 0) else float(urow["credit_balance"] or 0.0)) - ev["take_aio"], 2))
@@ -596,17 +653,28 @@ def deduct_platform_credits(
                     w_api = new_scoped if scoped_col == "wallet_api_only" else max(0.0, float(urow["wallet_api_only"] or 0.0))
                     w_pdf = max(0.0, float(urow["wallet_pdf_only"] or 0.0))
                     w_chat = new_scoped if scoped_col == "wallet_chat_only" else max(0.0, float(urow["wallet_chat_only"] or 0.0))
-                    new_total = round(new_roll + new_cyc + new_aio + w_api + w_pdf + w_chat, 2)
+                    new_total = round(new_free + new_roll + new_cyc + new_aio + w_api + w_pdf + w_chat, 2)
 
-                    uconn.execute(
-                        f"""
-                        UPDATE users
-                        SET credit_balance=?, wallet_rollover=?, wallet_cycle=?, wallet_aio=?,
-                            {scoped_col}=?, {cap_col}=?, wallet_migrated=1, last_seen=?
-                        WHERE id=?
-                        """,
-                        (new_total, new_roll, new_cyc, new_aio, new_scoped, new_cap_used, now, urow["id"]),
-                    )
+                    if "wallet_free" in urow.keys():
+                        uconn.execute(
+                            f"""
+                            UPDATE users
+                            SET credit_balance=?, wallet_free=?, wallet_rollover=?, wallet_cycle=?, wallet_aio=?,
+                                {scoped_col}=?, {cap_col}=?, wallet_migrated=1, last_seen=?
+                            WHERE id=?
+                            """,
+                            (new_total, new_free, new_roll, new_cyc, new_aio, new_scoped, new_cap_used, now, urow["id"]),
+                        )
+                    else:
+                        uconn.execute(
+                            f"""
+                            UPDATE users
+                            SET credit_balance=?, wallet_rollover=?, wallet_cycle=?, wallet_aio=?,
+                                {scoped_col}=?, {cap_col}=?, wallet_migrated=1, last_seen=?
+                            WHERE id=?
+                            """,
+                            (new_total, new_roll, new_cyc, new_aio, new_scoped, new_cap_used, now, urow["id"]),
+                        )
                 uconn.commit()
                 updated_urow = uconn.execute("SELECT * FROM users WHERE id=?", (urow["id"],)).fetchone()
                 chat_bal_after = _unified_chat_spendable_from_row(updated_urow, settings)
